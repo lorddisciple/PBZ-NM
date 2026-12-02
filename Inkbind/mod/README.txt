@@ -1,6 +1,6 @@
 INKBIND - Rebind Every Key in Phantom Blade ZERO
 ================================================
-Version 1.1.0 - by lorddisciple
+Version 1.2.0 - by lorddisciple
 GitHub:     https://github.com/lorddisciple
 Nexus Mods: https://www.nexusmods.com/profile/vqw
 
@@ -25,6 +25,7 @@ FEATURES
   your keys.
 - A key used by two actions shows in amber.
 - Language: EN / FR / ZH in the top right corner, L to switch. English by default.
+- Updates itself: when a new version is out, the panel says so; press U to install.
 
 REQUIREMENTS
 - Phantom Blade ZERO (Steam). Tested on build 26936481.
@@ -35,7 +36,7 @@ INSTALL
 2. Extract the archive into the game folder (the one with the "platform" folder).
    You should end up with:
    PBZ\platform\steam\ue4ss\Mods\Inkbind\enabled.txt
-3. Start the game. UE4SS.log shows "[Inkbind] Version 1.1.0 loaded."
+3. Start the game. UE4SS.log shows "[Inkbind] Version 1.2.0 loaded."
 
 Use only one key rebinding mod at a time. If you have another one, turn it off
 (delete its enabled.txt, or set it to 0 in Mods\mods.txt).
@@ -55,6 +56,7 @@ Load your save and press Insert or F8 while you control your character.
   Delete           no key (keys the game locks only)
   L                language: English, French, Chinese
   G / N            open the author's GitHub / Nexus Mods page in your browser
+  U                check for updates, or install the new version
   Esc              close (Insert and F8 too)
 
 When the new key is already used by another action:
@@ -70,6 +72,13 @@ LAYOUTS
 - ESDF: the left hand one key to the right; every letter and number key moves
   one key right (W -> E, Q -> W, F -> G ...).
 Layouts start from the game's default keys and replace what you set before.
+
+UPDATES
+About 10 seconds after the game starts (at most once every 12 hours) Inkbind
+looks on GitHub (github.com/lorddisciple/PBZ-NM) for a newer version. Nothing is
+installed until you press U in the panel: the download is then checked (SHA-256)
+and your settings are kept. Restart the game to use the new version.
+To turn this off: check_updates = false in settings.lua.
 
 SETTINGS FILE
 Inkbind keeps everything in Mods\Inkbind\Scripts\settings.lua, made the first
@@ -101,6 +110,8 @@ UNINSTALL
 No game file is changed and saves are not touched.
 
 CHANGELOG
+1.2.0
+- Auto-update from GitHub (press U in the panel to install).
 1.1.0
 - The panel uses the game's own fonts; Chinese works without any setting.
 - Swap or keep both when a key is already used.

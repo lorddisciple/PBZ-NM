@@ -5,7 +5,7 @@ Rebind every key in Phantom Blade ZERO, even the ones the game won't let you tou
 I made Inkbind because the game locks half of its keys and ignores AZERTY keyboards. It's a UE4SS Lua mod that adds an in-game key binding panel. It changes every keyboard and mouse key,
 including the keys the Controls menu locks, fixes AZERTY keyboards, and speaks English, French and Chinese.
 
-[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · Version 1.1.0 · [Changelog](CHANGELOG.md)
+[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · [Releases](https://github.com/lorddisciple/PBZ-NM/releases) · Version 1.2.0 · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -19,6 +19,7 @@ including the keys the Controls menu locks, fixes AZERTY keyboards, and speaks E
 - **Hidden keys follow your bindings:** the Phantom Edge long press on Left Ctrl, the second Dodge on Left Shift, the boat's speed-up and tutorial-section keys.
 - **Conflicts at a glance:** a key used twice shows in amber.
 - **English / French / Chinese**, switched with `L`.
+- **Updates itself:** when a new version is out, the panel says so. Press **U** to install it.
 - **Safe:** no game file is changed, saves are untouched.
 
 ## Install
@@ -40,6 +41,7 @@ Use only one key rebinding mod at a time. To update, extract the new version ove
 | Backspace | back to the game's key |
 | Delete | no key (locked keys only) |
 | L | language |
+| U | check for updates, or install the new version |
 | G / N | open the author's GitHub / Nexus Mods page |
 | Esc | close |
 
@@ -50,6 +52,20 @@ If the new key is already used: **Enter** swaps the two keys, **Backspace** keep
 Everything is saved in `Mods\Inkbind\Scripts\settings.lua`, created on the first start. It can be edited by hand:
 the running game picks up the change within about 2 seconds. Each line is explained in the file
 (mouse wheel bindings, the keys that open the panel, language, font...).
+
+## Updates
+
+About 10 seconds after the game starts (at most once every 12 hours), Inkbind reads
+[updates/Inkbind.txt](../updates/Inkbind.txt) from this repository to see if a newer version exists. That is the only
+thing it downloads on its own, and the game is never slowed down: the download runs in the background with Windows' own
+`curl`.
+
+Nothing is installed until you press **U** in the panel. Inkbind then downloads the release archive from this
+repository only, checks its SHA-256 against the published one, unpacks it and replaces its files. `settings.lua` is
+never touched. The new version runs from the next game start.
+
+To turn updates off completely, set `check_updates = false` in `settings.lua`. A small window may show in the
+taskbar for a moment while a download runs.
 
 ## How it works
 
@@ -72,6 +88,7 @@ the game's menu or in `settings.lua` are picked up while playing.
 | `keynames.lua` | key names: engine names, spellings for settings.lua |
 | `store.lua` | reading and writing `settings.lua` |
 | `i18n.lua` | English, French and Chinese texts |
+| `updater.lua` | update check and install from GitHub releases (shared by all my mods) |
 
 ## Building
 

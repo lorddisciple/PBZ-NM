@@ -2,7 +2,7 @@
 -- Rebind every keyboard and mouse key, the ones the game's Controls menu locks included, from an in-game panel
 -- (Insert or F8). Works with AZERTY keyboards (& é " ' ( - è _ ç à). Panel in English, French and Chinese.
 
-local VERSION = "1.1.0"
+local VERSION = "1.2.0"
 local FRAME_MS = 16
 local CHECK_S = 2.0
 
@@ -13,6 +13,7 @@ end
 local K = require("keynames")
 local B = require("bindings")
 local panel_module = require("panel")
+local updater_module = require("updater")
 
 -- If UE4SS loads the script again, the older copy stops.
 InkbindGeneration = (InkbindGeneration or 0) + 1
@@ -22,7 +23,15 @@ local function alive()
 end
 
 B.start(log)
-local panel = panel_module.new(B, log, VERSION)
+local MOD_DIR = ((debug.getinfo(1, "S").source or ""):match("^@?(.*[\\/])") or ""):gsub("[Ss]cripts[\\/]$", "")
+local updater = updater_module.new({
+    mod = "Inkbind",
+    version = VERSION,
+    dir = MOD_DIR,
+    log = log,
+    enabled = function() return B.settings().check_updates end,
+})
+local panel = panel_module.new(B, log, VERSION, updater)
 B.panel_open = function() return panel.open end
 log("Version " .. VERSION .. " loaded.")
 
@@ -30,6 +39,8 @@ log("Version " .. VERSION .. " loaded.")
 -- the real time passed, so animations stay smooth when the frame rate changes.
 local last = os.clock()
 local since_check = CHECK_S
+local since_start = 0
+local update_checked = false
 local function frame()
     local now = os.clock()
     local dt = math.max(0.001, math.min(0.1, now - last))
@@ -37,6 +48,13 @@ local function frame()
     if panel.open then
         panel.tick(dt)
     end
+    -- Updates: the automatic check waits 10 s after start, then the background job is watched every frame.
+    since_start = since_start + dt
+    if not update_checked and since_start > 10 then
+        update_checked = true
+        updater.check_if_due()
+    end
+    updater.poll()
     since_check = since_check + dt
     if since_check >= CHECK_S then
         since_check = 0

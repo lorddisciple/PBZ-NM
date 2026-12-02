@@ -6,11 +6,28 @@ I'm lorddisciple, and I make every mod in this repository myself. It only holds 
 no reuploads. Each mod is also on my [Nexus Mods page](https://www.nexusmods.com/profile/vqw), which is the easiest
 place to download them.
 
+<a id="support-my-work"></a>
+
+> [!TIP]
+> **Support my work.** If my mods made your game better, you can send a tip in crypto. It helps me keep making new
+> mods and updating the old ones. Thank you!
+>
+> **Ethereum (ETH)**
+> ```
+> 0xf1EE36D666B2338c67f2D689f1656c9F7381Fb87
+> ```
+> **Bitcoin (BTC)**
+> ```
+> bc1qzc7qdrcgkhzmgsnls8mjuauj37sek9gj2ktx0p
+> ```
+> Only send ETH on the Ethereum network to the ETH address, and BTC to the BTC address.
+> Endorsing the mods on Nexus Mods helps a lot too, and it's free.
+
 ## Mods
 
 | Mod | What it does | Version |
 |---|---|---|
-| [**Inkbind**](Inkbind/) | Rebind every keyboard and mouse key from an in-game panel, including the keys the Controls menu locks. AZERTY fix, one-press layouts, English / French / Chinese. | 1.1.0 |
+| [**Inkbind**](Inkbind/) | Rebind every keyboard and mouse key from an in-game panel, including the keys the Controls menu locks. AZERTY fix, one-press layouts, English / French / Chinese. Updates itself from GitHub. | 1.2.0 |
 
 More are on the way.
 
@@ -24,25 +41,6 @@ My mods are [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mods:
 
 Each mod has its own README with the details.
 
-## Support my work
-
-If my mods made your game better and you want to help me keep making new ones and updating the old ones, you can
-send a tip in crypto. Thank you, it really helps.
-
-**Ethereum (ETH)**
-```
-0xf1EE36D666B2338c67f2D689f1656c9F7381Fb87
-```
-
-**Bitcoin (BTC)**
-```
-bc1qzc7qdrcgkhzmgsnls8mjuauj37sek9gj2ktx0p
-```
-
-Only send ETH on the Ethereum network to the ETH address, and BTC to the BTC address.
-
-Endorsing the mods on Nexus Mods helps a lot too, and it's free.
-
 ## Bugs and ideas
 
 Open an issue here, or post in the Bugs tab of the mod's Nexus Mods page. Please add the end of your `UE4SS.log`
@@ -52,7 +50,10 @@ Open an issue here, or post in the Bugs tab of the mod's Nexus Mods page. Please
 
 ```
 PBZ-NM/
-├── tools/build.py       builds the release archive of a mod
+├── tools/
+│   ├── build.py         builds the release archive of a mod
+│   └── publish.py       publishes a version: GitHub release + update manifest
+├── updates/             one manifest per mod, read by the mods' auto-updater
 └── <ModName>/
     ├── README.md
     ├── CHANGELOG.md
@@ -60,6 +61,7 @@ PBZ-NM/
 ```
 
 `python tools/build.py` builds every mod into `dist/<ModName>-<version>.zip` (Python 3, nothing to install).
+`python tools/publish.py <ModName>` publishes the current version: players get it through the in-game updater.
 
 ## License
 

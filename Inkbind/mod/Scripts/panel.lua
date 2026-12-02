@@ -111,7 +111,7 @@ local function is_valid(obj)
     return obj ~= nil and try(function() return obj:IsValid() end) == true
 end
 
-function M.new(B, log, version)
+function M.new(B, log, version, updater)
     local self = { open = false, capturing = false }
 
     local function language()
@@ -151,7 +151,7 @@ function M.new(B, log, version)
     local controller, pawn = nil, nil
     local fonts_listed = false
 
-    local NAV = { "Up", "Down", "Left", "Right", "Tab", "Enter", "BackSpace", "Delete", "Escape", "L", "G", "N" }
+    local NAV = { "Up", "Down", "Left", "Right", "Tab", "Enter", "BackSpace", "Delete", "Escape", "L", "G", "N", "U" }
 
     local function key_down(name)
         return try(function() return controller:IsInputKeyDown({ KeyName = FName(name) }) end) == true
@@ -215,6 +215,7 @@ function M.new(B, log, version)
     -- Fonts -----------------------------------------------------------------------------------------------------------
 
     local fonts = {}                -- role -> UFont or nil (nil = Unreal's default font)
+    local update_line               -- defined with the content functions below
 
     local function list_fonts_once()
         if fonts_listed then
@@ -459,6 +460,8 @@ function M.new(B, log, version)
         column:AddChildToVerticalBox(ue4ss)
 
         fill(column:AddChildToVerticalBox(new("Spacer")))
+        ui.update = text("body", 10, FAINT)
+        pad(column:AddChildToVerticalBox(ui.update), 0, 0, 0, 4)
         local tag = text("key", 9, FAINT, 60)
         tag:SetText(FText("v" .. tostring(version or "")))
         column:AddChildToVerticalBox(tag)
@@ -538,7 +541,32 @@ function M.new(B, log, version)
             help = "help_layouts"
         end
         ui.help:SetText(FText(L(help)))
+        local line, color = update_line()
+        ui.update:SetText(FText(line))
+        paint(ui.update, color)
         ui.status:SetText(FText(status ~= "" and status or " "))
+    end
+
+    -- The update line at the bottom of the credits column.
+    update_line = function()
+        local state = updater and updater.state or "off"
+        local latest = updater and updater.latest and updater.latest.version or ""
+        if state == "available" then
+            return L("update_available", latest), AMBER
+        elseif state == "installing" then
+            return L("updating"), PAPER
+        elseif state == "installed" then
+            return L("updated", latest), AMBER
+        elseif state == "checking" then
+            return L("checking"), MUTED
+        elseif state == "failed" then
+            return L("update_failed"), MUTED
+        elseif state == "current" then
+            return L("up_to_date"), FAINT
+        elseif state == "off" then
+            return " ", FAINT
+        end
+        return L("check_hint"), FAINT
     end
 
     local function render()
@@ -774,6 +802,9 @@ function M.new(B, log, version)
         take_input()
         B.sync()
         remember_nav()
+        if updater and updater.state == "available" then
+            set_status(L("update_available", updater.latest.version))
+        end
         render()
     end
 
@@ -914,6 +945,16 @@ function M.new(B, log, version)
         end
         if pressed("N", dt) then
             open_link(2)
+            redraw = true
+        end
+        if pressed("U", dt) and updater then
+            if updater.state == "available" then
+                updater.install()
+                set_status(L("updating"), true)
+            elseif updater.state ~= "checking" and updater.state ~= "installing" and updater.state ~= "installed" then
+                updater.check(true)
+                set_status(L("checking"))
+            end
             redraw = true
         end
         if pressed("L", dt) then

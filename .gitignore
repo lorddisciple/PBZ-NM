@@ -2,8 +2,9 @@
 dist/
 *.zip
 
-# Player settings made by the mods at runtime
+# Player settings and updater work files made by the mods at runtime
 settings.lua
+update/
 *.tmp
 
 # Private notes for the Nexus Mods pages

@@ -101,7 +101,7 @@ local cfg_text = nil        -- settings.lua as last read
 local fresh_cfg = false     -- new settings since the last sync
 
 local function defaults()
-    local c = { enabled = true, language = "en", open_keys = { "Insert", "F8" }, plain_text = false, font_style = "game",
+    local c = { enabled = true, language = "en", open_keys = { "Insert", "F8" }, plain_text = false, font_style = "game", check_updates = true,
         chinese_font = "", follow_hidden = true, log_changes = false, locked = {}, actions = {} }
     for name, setting in pairs(LOCKED) do
         c.locked[name] = setting.game
@@ -118,6 +118,7 @@ local function from_table(t)
     c.language = (type(t.language) == "string" and t.language ~= "") and t.language:lower() or "en"
     c.plain_text = t.plain_text == true
     c.font_style = (t.font_style == "engine") and "engine" or "game"
+    c.check_updates = t.check_updates ~= false
     c.chinese_font = type(t.chinese_font) == "string" and t.chinese_font or ""
     c.follow_hidden = t.follow_hidden ~= false
     c.log_changes = t.log_changes == true
@@ -162,6 +163,7 @@ end
 
 local function to_table(c)
     local t = { enabled = c.enabled, language = c.language, plain_text = c.plain_text, font_style = c.font_style,
+        check_updates = c.check_updates,
         chinese_font = c.chinese_font,
         follow_hidden = c.follow_hidden, log_changes = c.log_changes, movement = {}, other = {}, actions = {} }
     t.open_key = c.open_keys[1] and K.written(c.open_keys[1]) or "None"
