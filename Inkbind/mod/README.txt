@@ -1,6 +1,6 @@
 INKBIND - Rebind Every Key in Phantom Blade ZERO
 ================================================
-Version 1.2.3 - by lorddisciple
+Version 1.3.0 - by lorddisciple
 GitHub:     https://github.com/lorddisciple
 Nexus Mods: https://www.nexusmods.com/profile/vqw
 
@@ -24,6 +24,8 @@ FEATURES
   Left Shift, the boat's speed-up, tutorial-section keys. Inkbind makes them use
   your keys.
 - A key used by two actions shows in amber.
+- Keys are drawn as keycaps and mouse buttons as a small mouse.
+- Keyboard tab: your keyboard and mouse with what each key does.
 - Language: EN / FR / ZH in the top right corner, L to switch. English by default.
 - Updates itself: when a new version is out, the panel says so; press U to install.
 
@@ -36,7 +38,7 @@ INSTALL
 2. Extract the archive into the game folder (the one with the "platform" folder).
    You should end up with:
    PBZ\platform\steam\ue4ss\Mods\Inkbind\enabled.txt
-3. Start the game. UE4SS.log shows "[Inkbind] Version 1.2.3 loaded."
+3. Start the game. UE4SS.log shows "[Inkbind] Version 1.3.0 loaded."
 
 Use only one key rebinding mod at a time. If you have another one, turn it off
 (delete its enabled.txt, or set it to 0 in Mods\mods.txt).
@@ -57,10 +59,12 @@ Load your save and press Insert or F8 while you control your character.
   L                language: English, French, Chinese
   G / N            open the author's GitHub / Nexus Mods page in your browser
   U                check for updates, or install the new version
+  Keyboard tab     arrows browse the keys, Enter jumps to the action
   Esc              close (Insert and F8 too)
 
-When the new key is already used by another action:
+When the new key is already used by another action, the row asks:
   Enter = swap the two keys, Backspace = keep both, Esc = cancel.
+If no key is pressed within 5 seconds, nothing changes.
 
 While the panel is open the game ignores your keys: nothing you press moves or
 attacks.
@@ -110,6 +114,8 @@ UNINSTALL
 No game file is changed and saves are not touched.
 
 CHANGELOG
+1.3.0
+- Keycaps, 5 s key choice, conflict question in the row, Keyboard tab.
 1.2.3
 - Credits restyled as a page of the same menu.
 1.2.2

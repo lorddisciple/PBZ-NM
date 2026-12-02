@@ -1,5 +1,13 @@
 # Inkbind changelog
 
+## 1.3.0
+- Keys are drawn as keycaps, mouse buttons as a small mouse; the help line uses keycaps too.
+- Choosing a key opens the row: it waits 5 seconds (then gives up), and the new key drops into place.
+- A key already taken asks inside the row: swap the two keys, keep both, or cancel. The other action is marked.
+- New Keyboard tab: your keyboard (AZERTY or QWERTY) and mouse drawn with what each key does, coloured by
+  movement / combat / exploration. Arrows browse it, Enter jumps to the action.
+- New setting keyboard_layout (auto / azerty / qwerty). Settings files from older versions get the new options added.
+
 ## 1.2.3
 - The credits are now a second page of the same menu: same card, height, header line, tab, rows and footer
   as the key table. GitHub and Nexus Mods rows open with G and N. The dimming of 1.2.2 is gone.

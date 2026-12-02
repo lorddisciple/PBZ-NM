@@ -5,15 +5,17 @@ Rebind every key in Phantom Blade ZERO, even the ones the game won't let you tou
 I made Inkbind because the game locks half of its keys and ignores AZERTY keyboards. It's a UE4SS Lua mod that adds an in-game key binding panel. It changes every keyboard and mouse key,
 including the keys the Controls menu locks, fixes AZERTY keyboards, and speaks English, French and Chinese.
 
-[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · [Releases](https://github.com/lorddisciple/PBZ-NM/releases) · Version 1.2.3 · [Changelog](CHANGELOG.md)
+[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · [Releases](https://github.com/lorddisciple/PBZ-NM/releases) · Version 1.3.0 · [Changelog](CHANGELOG.md)
 
 ## Features
 
 - **Insert** or **F8** opens the panel over the game. A new key works at once, no restart.
-- Drawn in the game's own fonts: ink-black panel, vermilion seal.
+- Drawn in the game's own fonts: ink-black panel, vermilion seal. Keys look like keycaps, mouse buttons like a mouse.
+- **Keyboard tab:** your keyboard and mouse drawn with what every key does, coloured by movement, combat and exploration.
 - **Locked keys unlocked:** movement (WASD, arrow keys, the boat), lock-on target switching (mouse wheel), the pause key.
 - **Every Controls menu action**, including keys that menu refuses.
-- **Swap or keep both** when the key you pick is already taken.
+- **Swap or keep both** when the key you pick is already taken: the question shows right in the row.
+- Choosing a key gives you 5 seconds, then gives up on its own.
 - **One-press layouts:** game default (WASD), AZERTY (ZQSD), ESDF. Every key moves, actions included.
 - **AZERTY fix:** the number row (`& é " ' ( - è _ ç à`) works. In the base game these keys do nothing and show up as an empty key.
 - **Hidden keys follow your bindings:** the Phantom Edge long press on Left Ctrl, the second Dodge on Left Shift, the boat's speed-up and tutorial-section keys.
@@ -43,6 +45,7 @@ Use only one key rebinding mod at a time. To update, extract the new version ove
 | L | language |
 | U | check for updates, or install the new version |
 | G / N | open the author's GitHub / Nexus Mods page |
+| Keyboard tab | arrows browse the keys (Left / Right at the edge change tab), Enter jumps to the action |
 | Esc | close |
 
 If the new key is already used: **Enter** swaps the two keys, **Backspace** keeps both, **Esc** cancels.

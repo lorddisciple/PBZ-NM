@@ -27,7 +27,7 @@ place to download them.
 
 | Mod | What it does | Version |
 |---|---|---|
-| [**Inkbind**](Inkbind/) | Rebind every keyboard and mouse key from an in-game panel, including the keys the Controls menu locks. AZERTY fix, one-press layouts, English / French / Chinese. Updates itself from GitHub. | 1.2.3 |
+| [**Inkbind**](Inkbind/) | Rebind every keyboard and mouse key from an in-game panel, including the keys the Controls menu locks. AZERTY fix, one-press layouts, Keyboard map, English / French / Chinese. Updates itself from GitHub. | 1.3.0 |
 
 More are on the way.
 
