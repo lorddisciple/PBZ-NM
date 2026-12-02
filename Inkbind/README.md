@@ -77,6 +77,11 @@ the game's menu or in `settings.lua` are picked up while playing.
 
 From the repository root: `python tools/build.py Inkbind` → `dist/Inkbind-<version>.zip`.
 
+## License
+
+All rights reserved — see [LICENSE](../LICENSE). No reuse, modification or re-upload outside pull requests to this
+repository.
+
 ## Credits
 
 Made by **lorddisciple** — [GitHub](https://github.com/lorddisciple) · [Nexus Mods](https://www.nexusmods.com/profile/vqw).

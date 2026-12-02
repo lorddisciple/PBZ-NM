@@ -109,6 +109,11 @@ CHANGELOG
 1.0.0
 - First release.
 
+LICENSE
+Copyright (c) 2026 lorddisciple. All rights reserved. You may use this mod to
+play the game. You may not reuse, copy, modify or re-upload any part of it.
+Full terms: https://github.com/lorddisciple/PBZ-NM/blob/main/LICENSE
+
 THANKS
 - The UE4SS team.
 - The author of PBZControlRemapper, whose mod first documented which keys the

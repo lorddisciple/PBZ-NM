@@ -41,6 +41,12 @@ python tools/build.py Inkbind    # one mod
 
 They are written to `dist/<ModName>-<version>.zip`, ready to extract into the game folder.
 
+## License
+
+**All rights reserved.** You may read this code and play the mods, but you may not reuse, copy, modify or
+re-upload any part of it. Changes are welcome only as pull requests to this repository.
+See [LICENSE](LICENSE) for the full terms.
+
 ## Bugs and ideas
 
 Open an issue here, or post in the Bugs tab of the mod's Nexus Mods page. For a UE4SS mod, please add the end of
