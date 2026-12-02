@@ -5,7 +5,7 @@ Rebind every key in Phantom Blade ZERO, even the ones the game won't let you tou
 I made Inkbind because the game locks half of its keys and ignores AZERTY keyboards. It's a UE4SS Lua mod that adds an in-game key binding panel. It changes every keyboard and mouse key,
 including the keys the Controls menu locks, fixes AZERTY keyboards, and speaks English, French and Chinese.
 
-[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · [Releases](https://github.com/lorddisciple/PBZ-NM/releases) · Version 1.2.1 · [Changelog](CHANGELOG.md)
+[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · [Releases](https://github.com/lorddisciple/PBZ-NM/releases) · Version 1.2.2 · [Changelog](CHANGELOG.md)
 
 ## Features
 

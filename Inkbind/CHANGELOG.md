@@ -1,5 +1,9 @@
 # Inkbind changelog
 
+## 1.2.2
+- Quieter credits card: narrower, see-through, dimmed at rest. It lights up when you press G, N or U,
+  or when an update is waiting.
+
 ## 1.2.1
 - Credits in a smaller card of their own, to the right of the key table.
 - The update check and install no longer leave a command window open.

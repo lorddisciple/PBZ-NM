@@ -26,7 +26,8 @@ local SEAL = { 0.52, 0.035, 0.022 }           -- vermilion
 local AMBER = { 0.80, 0.50, 0.20 }            -- key shared with another action
 
 local MAIN_WIDTH = 620
-local CREDITS_WIDTH = 176
+local CREDITS_WIDTH = 160
+local CREDITS_REST = 0.6            -- opacity of the credits card at rest (it lights up on G / N / U or an update)
 local MAX_ROWS = 12
 
 -- The game's own fonts (loaded by the game for its menus). Missing ones fall back to Unreal's default font.
@@ -426,7 +427,7 @@ function M.new(B, log, version, updater)
     local function build_credits(column)
         local head = new("HorizontalBox")
         pad(head:AddChildToHorizontalBox(sized(box(SEAL, 1, 1), 5, 5)), 0, 0, 9, 0):SetVerticalAlignment(2)
-        local title = text("title", 10, PAPER, language() == "zh" and 80 or 220)
+        local title = text("title", 10, MUTED, language() == "zh" and 80 or 220)
         title:SetText(FText(L("credits")))
         head:AddChildToHorizontalBox(title):SetVerticalAlignment(2)
         column:AddChildToVerticalBox(head)
@@ -435,7 +436,7 @@ function M.new(B, log, version, updater)
         local made = wrap(text("body", 10, MUTED))
         made:SetText(FText(L("made_by")))
         pad(column:AddChildToVerticalBox(made), 0, 12, 0, 1)
-        local author = text("brand", 14, PAPER, 40)
+        local author = text("brand", 13, mix(MUTED, PAPER, 0.45), 40)
         author:SetText(FText(CREDITS.author))
         column:AddChildToVerticalBox(author)
 
@@ -491,8 +492,8 @@ function M.new(B, log, version, updater)
         build_rows(main)
         build_footer(main)
 
-        local card = box(INK, 0.94, 10)
-        card:SetPadding({ Left = 18, Top = 18, Right = 18, Bottom = 16 })
+        local card = box(INK, 0.6, 10)
+        card:SetPadding({ Left = 16, Top = 16, Right = 16, Bottom = 14 })
         local credits = new("VerticalBox")
         card:SetContent(credits)
         ui.credits_card = sized(card, CREDITS_WIDTH)
@@ -661,6 +662,7 @@ function M.new(B, log, version, updater)
         end
         if ui and ui.links[index] then
             ui.links[index].flash = 1
+            ui.credits_boost = 1
         end
     end
 
@@ -675,6 +677,12 @@ function M.new(B, log, version, updater)
         widget:SetRenderTranslation({ X = 0, Y = (1 - e) * 12 })
         if ui.credits_card then
             ui.credits_card:SetRenderTranslation({ X = (1 - e) * 10, Y = 0 })     -- the card settles a beat after
+            -- Quiet at rest; lit while a link was just opened, U was pressed, or an update is waiting.
+            ui.credits_boost = math.max(0, (ui.credits_boost or 0) - dt / 1.5)
+            local state = updater and updater.state
+            local lit = ui.credits_boost > 0 or state == "available" or state == "installing" or state == "installed"
+            ui.credits_v = (ui.credits_v or CREDITS_REST) + ((lit and 1 or CREDITS_REST) - (ui.credits_v or CREDITS_REST)) * k
+            ui.credits_card:SetRenderOpacity(ui.credits_v)
         end
 
         switch_t = math.min(1, switch_t + dt / 0.2)
@@ -959,6 +967,7 @@ function M.new(B, log, version, updater)
             redraw = true
         end
         if pressed("U", dt) and updater then
+            ui.credits_boost = 1
             if updater.state == "available" then
                 updater.install()
                 set_status(L("updating"), true)
