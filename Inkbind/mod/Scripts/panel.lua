@@ -227,6 +227,7 @@ function M.new(B, log, version, updater)
     local controller, pawn = nil, nil
     local fonts_listed = false
     local kb_r, kb_c = 2, 3         -- keyboard tab cursor (row, column)
+    local settle = 0                -- frames to wait after a build before animating
 
     local NAV = { "Up", "Down", "Left", "Right", "Tab", "Enter", "BackSpace", "Delete", "Escape", "L", "G", "N", "U" }
     local current_kind_is_keyboard  -- defined below
@@ -395,11 +396,13 @@ function M.new(B, log, version, updater)
         return StaticConstructObject(StaticFindObject("/Script/UMG." .. class), tree)
     end
 
+    -- radius: one number, or { top-left, top-right, bottom-right, bottom-left }.
     local function rounded(border, radius)
         pcall(function()
             local brush = border.Background
             brush.DrawAs = 4                -- RoundedBox
-            brush.OutlineSettings.CornerRadii = { X = radius, Y = radius, Z = radius, W = radius }
+            local r = type(radius) == "table" and radius or { radius, radius, radius, radius }
+            brush.OutlineSettings.CornerRadii = { X = r[1], Y = r[2], Z = r[3], W = r[4] }
             brush.OutlineSettings.RoundingType = 0
             border:SetBrush(brush)
         end)
@@ -470,10 +473,11 @@ function M.new(B, log, version, updater)
     local function keycap(label, opts)
         opts = opts or {}
         local face = box(opts.face or CAP_FACE, 1, 4)
-        face:SetPadding({ Left = opts.pad_x or 7, Top = 1, Right = opts.pad_x or 7, Bottom = 0 })
+        -- The game fonts sit low in their line: a little more room below lifts the letters to the middle.
+        face:SetPadding({ Left = opts.pad_x or 7, Top = 0, Right = opts.pad_x or 7, Bottom = 2 })
         face:SetHorizontalAlignment(2)
         face:SetVerticalAlignment(2)
-        local is_arrow = ARROW[label] ~= nil
+        local is_arrow = opts.arrow == true and ARROW[label] ~= nil
         local t = text(is_arrow and "symbol" or (opts.role or "key"), opts.size or 11, opts.color or PAPER, opts.spacing or 20)
         t:SetText(FText(is_arrow and ARROW[label] or label))
         local inside = t
@@ -484,7 +488,7 @@ function M.new(B, log, version, updater)
             slot:SetHorizontalAlignment(2)
             fill(slot):SetVerticalAlignment(2)
             underline = box(SEAL, 0, 1)
-            pad(column:AddChildToVerticalBox(sized(underline, nil, 2)), 3, 0, 3, 3)
+            pad(column:AddChildToVerticalBox(sized(underline, nil, 2)), 3, 0, 3, 2)
             inside = column
             face:SetHorizontalAlignment(0)
             face:SetVerticalAlignment(0)
@@ -499,30 +503,59 @@ function M.new(B, log, version, updater)
         else
             size:SetMinDesiredWidth(opts.min_width or 24)
         end
-        size:SetHeightOverride(opts.height or 22)
+        if opts.exact_height then
+            size:SetHeightOverride(opts.exact_height)
+        else
+            size:SetMinDesiredHeight(opts.height or 22)
+        end
         size:SetContent(edge)
         return size, { face = face, edge = edge, text = t, underline = underline }
     end
 
-    -- A small mouse: an outline with two buttons and a wheel; the used part gets filled.
-    local function mouse_icon(w, h)
-        local outline = box(MUTED, 1, math.floor(w / 2))
+    -- A mouse: a rounded outline, and inside it, set in from the edges so nothing pokes out of the rounded corners,
+    -- two button pads and the wheel between them. UMG does not clip children to rounded corners, hence the margins.
+    -- big = the Keyboard tab's drawing; otherwise the small one next to a key name.
+    local function mouse_icon(w, h, big)
+        local radius = math.floor(w / 2)
+        local outline = box(MUTED, 1, radius)
         outline:SetPadding({ Left = 1, Top = 1, Right = 1, Bottom = 1 })
-        local body = box(INK, 1, math.floor(w / 2) - 1)
+        local inset = big and 3 or 1
+        local body = box(INK, 1, radius - 1)
+        body:SetPadding({ Left = inset, Top = inset, Right = inset, Bottom = 0 })
+        body:SetHorizontalAlignment(0)
+        body:SetVerticalAlignment(1)
         outline:SetContent(body)
-        local column = new("VerticalBox")
-        body:SetContent(column)
+        local gap = big and 2 or 0
+        local wheel_w = big and 5 or 1
+        local pad_w = math.max(2, math.floor((w - 2 - 2 * inset - wheel_w - 2 * gap) / 2))
+        local pad_h = big and math.floor(h * 0.4) or 8
+        -- Each button follows the mouse's curve on its outer top corner, like the two halves of a real mouse.
+        local outer = math.min(radius - 1 - inset, pad_w)
+        local small = big and 3 or 1
         local top = new("HorizontalBox")
-        local half = math.floor((w - 2 - 1) / 2)
-        local top_h = math.floor(h * 0.42)
-        local left = box(INK, 1, 2)
-        local wheel = box(MUTED, 1, 1)
-        local right = box(INK, 1, 2)
-        top:AddChildToHorizontalBox(sized(left, half, top_h))
-        top:AddChildToHorizontalBox(sized(wheel, 1, top_h))
-        top:AddChildToHorizontalBox(sized(right, half, top_h))
-        column:AddChildToVerticalBox(top)
-        return sized(outline, w, h), { left = left, right = right, wheel = wheel, outline = outline }
+        local left = box(INK, 1, { outer, small, small, big and 4 or 1 })
+        local wheel = box(MUTED, 1, big and 2 or 0)
+        local right = box(INK, 1, { small, outer, big and 4 or 1, small })
+        local left_line, right_line
+        if big then
+            -- Like a keycap: the button stays neutral, a thin line at its bottom tells what it is used for.
+            local function underline_in(button)
+                local column = new("VerticalBox")
+                fill(column:AddChildToVerticalBox(new("Spacer")))
+                local line = box(SEAL, 0, 1)
+                pad(column:AddChildToVerticalBox(sized(line, nil, 2)), 5, 0, 5, 4)
+                button:SetContent(column)
+                return line
+            end
+            left_line, right_line = underline_in(left), underline_in(right)
+        end
+        top:AddChildToHorizontalBox(sized(left, pad_w, pad_h))
+        pad(top:AddChildToHorizontalBox(sized(wheel, wheel_w, big and 15 or pad_h)), gap, big and 6 or 0, gap, 0)
+            :SetVerticalAlignment(1)
+        top:AddChildToHorizontalBox(sized(right, pad_w, pad_h))
+        body:SetContent(top)
+        return sized(outline, w, h), { left = left, right = right, wheel = wheel, outline = outline,
+            left_line = left_line, right_line = right_line }
     end
 
     local function paint_mouse(parts, kind, color)
@@ -530,13 +563,12 @@ function M.new(B, log, version, updater)
         parts.right:SetBrushColor(rgba(kind == "right" and color or INK))
         parts.wheel:SetBrushColor(rgba((kind == "middle" or kind == "wheel") and color or MUTED))
     end
-
     -- Keycaps + label, for the help line and the conflict question.
     local function hint(keys, label, color)
         local line = new("HorizontalBox")
         for index, key in ipairs(keys) do
             local cap = keycap(ARROW[key] and key or key_name(key), { size = 9, height = 18, min_width = 18, pad_x = 5,
-                color = color or mix(MUTED, PAPER, 0.5), spacing = 0 })
+                color = color or mix(MUTED, PAPER, 0.5), spacing = 0, arrow = ARROW[key] ~= nil })
             pad(line:AddChildToHorizontalBox(cap), index == 1 and 0 or 3, 0, 0, 0):SetVerticalAlignment(2)
         end
         local words = text("key", 10, color or FAINT, 10)
@@ -606,7 +638,7 @@ function M.new(B, log, version, updater)
 
             local area = new("HorizontalBox")
             line:AddChildToHorizontalBox(area):SetVerticalAlignment(2)
-            local mouse, mouse_parts = mouse_icon(11, 17)
+            local mouse, mouse_parts = mouse_icon(14, 21)
             pad(area:AddChildToHorizontalBox(mouse), 0, 0, 7, 0):SetVerticalAlignment(2)
             local mouse_text = text("key", 11, PAPER, 20)
             area:AddChildToHorizontalBox(mouse_text):SetVerticalAlignment(2)
@@ -673,7 +705,7 @@ function M.new(B, log, version, updater)
             ui.kb_rows[r] = {}
             for c, key in ipairs(row) do
                 local label = key.label or short_name(key.engine)
-                local cap, parts = keycap(label, { width = key_width(key.size), height = KEY_HEIGHT, size = 10,
+                local cap, parts = keycap(label, { width = key_width(key.size), exact_height = KEY_HEIGHT, size = 10,
                     underline = true, pad_x = 2, spacing = 0 })
                 pad(line:AddChildToHorizontalBox(cap), c == 1 and 0 or KEY_GAP, 0, 0, 0)
                 ui.kb_rows[r][c] = { engine = key.engine, label = label, widget = cap, parts = parts, lift = 0, drawn = -1 }
@@ -681,7 +713,7 @@ function M.new(B, log, version, updater)
             pad(keys:AddChildToVerticalBox(line), 0, r == 1 and 0 or KEY_GAP, 0, 0)
         end
         board:AddChildToHorizontalBox(keys)
-        local mouse, mouse_parts = mouse_icon(64, 100)
+        local mouse, mouse_parts = mouse_icon(64, 100, true)
         pad(board:AddChildToHorizontalBox(mouse), 16, 0, 0, 0):SetVerticalAlignment(1)
         ui.kb_mouse = mouse_parts
         column:AddChildToVerticalBox(board)
@@ -690,9 +722,10 @@ function M.new(B, log, version, updater)
         local r = #layout + 1
         ui.kb_rows[r] = {}
         for c, key in ipairs(EXTRAS) do
-            local label = ARROW[key.engine] and key.engine or short_name(key.engine)
-            local cap, parts = keycap(label, { width = key_width(key.size), height = KEY_HEIGHT, size = 10,
-                underline = true, pad_x = 2, spacing = 0 })
+            local is_arrow = ARROW[key.engine] ~= nil
+            local label = is_arrow and key.engine or short_name(key.engine)
+            local cap, parts = keycap(label, { width = key_width(key.size), exact_height = KEY_HEIGHT, size = 10,
+                underline = true, pad_x = 2, spacing = 0, arrow = is_arrow })
             pad(extras:AddChildToHorizontalBox(cap), c == 1 and 0 or KEY_GAP, 0, 0, 0)
             ui.kb_rows[r][c] = { engine = key.engine, label = ARROW[key.engine] and key_name(key.engine) or label, widget = cap, parts = parts,
                 lift = 0, drawn = -1 }
@@ -701,7 +734,10 @@ function M.new(B, log, version, updater)
 
         local info = new("HorizontalBox")
         ui.kb_key = text("brand", 18, PAPER, 40)
-        pad(info:AddChildToHorizontalBox(sized(ui.kb_key, 90, nil)), 0, 0, 0, 0):SetVerticalAlignment(2)
+        local key_box = new("SizeBox")
+        key_box:SetMinDesiredWidth(90)              -- room for "Mouse 5" and the like: grows, never overlaps
+        key_box:SetContent(ui.kb_key)
+        pad(info:AddChildToHorizontalBox(key_box), 0, 0, 16, 0):SetVerticalAlignment(2)
         ui.kb_what = text("body", 15, PAPER)
         pad(info:AddChildToHorizontalBox(ui.kb_what), 0, 0, 14, 0):SetVerticalAlignment(2)
         ui.kb_cat = text("key", 10, FAINT, 80)
@@ -861,7 +897,7 @@ function M.new(B, log, version, updater)
             row.mouse_text:SetText(FText(key_name(key)))
             paint_mouse(row.mouse_parts, kind, PAPER)
         else
-            row.cap_parts.text:SetText(FText(key and (ARROW[key] or key_name(key)) or "…"))
+            row.cap_parts.text:SetText(FText(key and key_name(key) or "…"))
         end
     end
 
@@ -939,11 +975,21 @@ function M.new(B, log, version, updater)
             if hot_engine == engine then
                 return PAPER
             end
-            return part_color(engine)
+            local color = part_color(engine)
+            return color and mix(CAP_FREE, color, 0.7) or nil      -- softened, so the drawing does not shout
         end
-        parts.left:SetBrushColor(rgba(lit("LeftMouseButton") or INK))
-        parts.right:SetBrushColor(rgba(lit("RightMouseButton") or INK))
-        parts.wheel:SetBrushColor(rgba(lit("MiddleMouseButton") or lit("MouseScrollUp") or lit("MouseScrollDown") or MUTED))
+        -- Buttons look like keycaps: neutral face, a line in the colour of what they do, lighter under the cursor.
+        local function button(face_part, line_part, engine)
+            local color = part_color(engine)
+            local is_hot = hot_engine == engine
+            face_part:SetBrushColor(rgba(is_hot and CAP_HOT or (color and CAP_FACE or CAP_FREE)))
+            line_part:SetBrushColor(rgba(is_hot and PAPER or (color or SEAL), (is_hot or color) and 1 or 0))
+        end
+        button(parts.left, parts.left_line, "LeftMouseButton")
+        button(parts.right, parts.right_line, "RightMouseButton")
+        local wheel_hot = hot_engine == "MiddleMouseButton" or hot_engine == "MouseScrollUp" or hot_engine == "MouseScrollDown"
+        local wheel_color = part_color("MiddleMouseButton") or part_color("MouseScrollUp") or part_color("MouseScrollDown")
+        parts.wheel:SetBrushColor(rgba(wheel_hot and PAPER or (wheel_color and mix(CAP_FREE, wheel_color, 0.8) or MUTED)))
 
         if hot then
             local users = hot.users or {}
@@ -1175,6 +1221,14 @@ function M.new(B, log, version, updater)
     local function animate(dt)
         local k = 1 - math.exp(-dt * 16)
 
+        -- Just built: stay hidden a few frames while Unreal lays the panel out and centres it, and do not count the
+        -- time the build took, so the opening starts from zero instead of jumping half way.
+        if settle > 0 then
+            settle = settle - 1
+            widget:SetRenderOpacity(0)
+            return
+        end
+
         open_t = math.max(0, math.min(1, open_t + (closing and -dt / 0.16 or dt / 0.22)))
         local e = ease(open_t)
         widget:SetRenderOpacity(e)
@@ -1298,7 +1352,7 @@ function M.new(B, log, version, updater)
             return
         end
         self.open, closing = true, false
-        open_t, switch_t = 0, 1
+        open_t, switch_t, settle = 0, 1, 3
         capturing, pending, status, status_alpha = nil, nil, "", 0
         take_input()
         B.sync()
@@ -1321,7 +1375,7 @@ function M.new(B, log, version, updater)
             controller, pawn = nil, nil
             return false
         end
-        open_t = 0.55             -- a short fade instead of the full opening
+        open_t, settle = 0.55, 3  -- a short fade instead of the full opening, once laid out
         return true
     end
 

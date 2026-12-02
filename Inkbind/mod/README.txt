@@ -116,6 +116,7 @@ No game file is changed and saves are not touched.
 CHANGELOG
 1.3.0
 - Keycaps, 5 s key choice, conflict question in the row, Keyboard tab.
+- Smoother opening animation.
 1.2.3
 - Credits restyled as a page of the same menu.
 1.2.2

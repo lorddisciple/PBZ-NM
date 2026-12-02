@@ -7,6 +7,7 @@
 - New Keyboard tab: your keyboard (AZERTY or QWERTY) and mouse drawn with what each key does, coloured by
   movement / combat / exploration. Arrows browse it, Enter jumps to the action.
 - New setting keyboard_layout (auto / azerty / qwerty). Settings files from older versions get the new options added.
+- Smoother opening: the panel no longer jumps when it appears.
 
 ## 1.2.3
 - The credits are now a second page of the same menu: same card, height, header line, tab, rows and footer
