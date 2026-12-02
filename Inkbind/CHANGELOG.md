@@ -1,5 +1,9 @@
 # Inkbind changelog
 
+## 1.2.3
+- The credits are now a second page of the same menu: same card, height, header line, tab, rows and footer
+  as the key table. GitHub and Nexus Mods rows open with G and N. The dimming of 1.2.2 is gone.
+
 ## 1.2.2
 - Quieter credits card: narrower, see-through, dimmed at rest. It lights up when you press G, N or U,
   or when an update is waiting.

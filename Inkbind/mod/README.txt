@@ -1,6 +1,6 @@
 INKBIND - Rebind Every Key in Phantom Blade ZERO
 ================================================
-Version 1.2.2 - by lorddisciple
+Version 1.2.3 - by lorddisciple
 GitHub:     https://github.com/lorddisciple
 Nexus Mods: https://www.nexusmods.com/profile/vqw
 
@@ -36,7 +36,7 @@ INSTALL
 2. Extract the archive into the game folder (the one with the "platform" folder).
    You should end up with:
    PBZ\platform\steam\ue4ss\Mods\Inkbind\enabled.txt
-3. Start the game. UE4SS.log shows "[Inkbind] Version 1.2.2 loaded."
+3. Start the game. UE4SS.log shows "[Inkbind] Version 1.2.3 loaded."
 
 Use only one key rebinding mod at a time. If you have another one, turn it off
 (delete its enabled.txt, or set it to 0 in Mods\mods.txt).
@@ -110,6 +110,8 @@ UNINSTALL
 No game file is changed and saves are not touched.
 
 CHANGELOG
+1.2.3
+- Credits restyled as a page of the same menu.
 1.2.2
 - Quieter credits card, dimmed at rest.
 1.2.1

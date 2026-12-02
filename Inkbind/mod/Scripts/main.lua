@@ -2,7 +2,7 @@
 -- Rebind every keyboard and mouse key, the ones the game's Controls menu locks included, from an in-game panel
 -- (Insert or F8). Works with AZERTY keyboards (& é " ' ( - è _ ç à). Panel in English, French and Chinese.
 
-local VERSION = "1.2.2"
+local VERSION = "1.2.3"
 local FRAME_MS = 16
 local CHECK_S = 2.0
 

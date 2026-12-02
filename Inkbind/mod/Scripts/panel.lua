@@ -26,8 +26,7 @@ local SEAL = { 0.52, 0.035, 0.022 }           -- vermilion
 local AMBER = { 0.80, 0.50, 0.20 }            -- key shared with another action
 
 local MAIN_WIDTH = 620
-local CREDITS_WIDTH = 160
-local CREDITS_REST = 0.6            -- opacity of the credits card at rest (it lights up on G / N / U or an update)
+local CREDITS_WIDTH = 216
 local MAX_ROWS = 12
 
 -- The game's own fonts (loaded by the game for its menus). Missing ones fall back to Unreal's default font.
@@ -418,59 +417,53 @@ function M.new(B, log, version, updater)
         main:AddChildToVerticalBox(ui.help)
     end
 
-    local function wrap(block)
-        pcall(function() block:SetAutoWrapText(true) end)
-        return block
-    end
-
-    -- The credits: a small card of its own, to the right of the key table.
+    -- The credits: a second page of the same menu, to the right of the key table. Same card, same header line,
+    -- same tab, same rows and footer as the key table, so the two read as one menu.
     local function build_credits(column)
         local head = new("HorizontalBox")
-        pad(head:AddChildToHorizontalBox(sized(box(SEAL, 1, 1), 5, 5)), 0, 0, 9, 0):SetVerticalAlignment(2)
-        local title = text("title", 10, MUTED, language() == "zh" and 80 or 220)
-        title:SetText(FText(L("credits")))
-        head:AddChildToHorizontalBox(title):SetVerticalAlignment(2)
-        column:AddChildToVerticalBox(head)
-        pad(column:AddChildToVerticalBox(sized(box(LINE, 1), nil, 1)), 0, 12, 0, 0)
-
-        local made = wrap(text("body", 10, MUTED))
-        made:SetText(FText(L("made_by")))
-        pad(column:AddChildToVerticalBox(made), 0, 12, 0, 1)
-        local author = text("brand", 13, mix(MUTED, PAPER, 0.45), 40)
+        local author = text("brand", 17, mix(MUTED, PAPER, 0.7), 60)
         author:SetText(FText(CREDITS.author))
-        column:AddChildToVerticalBox(author)
+        fill(head:AddChildToHorizontalBox(author)):SetVerticalAlignment(2)
+        column:AddChildToVerticalBox(head)
+        pad(column:AddChildToVerticalBox(sized(box(LINE, 1), nil, 1)), 0, 18, 0, 16)
 
+        local tabs = new("HorizontalBox")
+        local tab_column = new("VerticalBox")
+        local tab_label = text("title", 12, PAPER, 40)
+        tab_label:SetText(FText(L("credits")))
+        tab_column:AddChildToVerticalBox(tab_label)
+        pad(tab_column:AddChildToVerticalBox(sized(box(SEAL, 1, 1), nil, 2)), 0, 7, 0, 0)
+        tabs:AddChildToHorizontalBox(tab_column)
+        column:AddChildToVerticalBox(tabs)
+
+        local list = new("VerticalBox")
         ui.links = {}
         for index, link in ipairs(CREDITS.links) do
+            local bg = box(ROW, 0, 7)
+            bg:SetPadding({ Left = 12, Top = 5, Right = 6, Bottom = 5 })
             local line = new("HorizontalBox")
-            local letter = text("key", 9, PAPER)
-            letter:SetText(FText(link.key))
-            line:AddChildToHorizontalBox(chip_with(letter, 22)):SetVerticalAlignment(2)
-            local label = text("body", 11, MUTED)
+            bg:SetContent(line)
+            local bar = box(SEAL, 0, 1)
+            pad(line:AddChildToHorizontalBox(sized(bar, 2, 14)), 0, 0, 14, 0):SetVerticalAlignment(2)
+            local label = text("body", 13, MUTED)
             label:SetText(FText(link.label))
-            pad(line:AddChildToHorizontalBox(label), 8, 0, 0, 0):SetVerticalAlignment(2)
-            pad(column:AddChildToVerticalBox(line), 0, index == 1 and 14 or 8, 0, 2)
-            local shown = text("key", 8, FAINT)
-            shown:SetText(FText(link.shown))
-            column:AddChildToVerticalBox(shown)
-            ui.links[index] = { label = label, flash = 0, drawn = -1 }
+            fill(line:AddChildToHorizontalBox(label)):SetVerticalAlignment(2)
+            local key = text("key", 11, mix(MUTED, PAPER, 0.45), 30)
+            key:SetText(FText(link.key))
+            line:AddChildToHorizontalBox(chip_with(key, 34)):SetVerticalAlignment(2)
+            pad(list:AddChildToVerticalBox(bg), 0, 0, 0, 2)
+            ui.links[index] = { label = label, bar = bar, bg = bg, flash = 0, drawn = -1 }
         end
-        local hint = wrap(text("body", 9, FAINT))
-        hint:SetText(FText(L("open_hint")))
-        pad(column:AddChildToVerticalBox(hint), 0, 6, 0, 0)
+        pad(column:AddChildToVerticalBox(list), 0, 16, 0, 0)
 
-        local thanks = wrap(text("body", 10, MUTED))
-        thanks:SetText(FText(L("thanks") .. "  ·  " .. L("ue4ss")))
-        pad(column:AddChildToVerticalBox(thanks), 0, 14, 0, 0)
-
-        pad(column:AddChildToVerticalBox(sized(box(LINE, 1), nil, 1)), 0, 12, 0, 0)
-        ui.update = wrap(text("body", 9, FAINT))
-        pad(column:AddChildToVerticalBox(ui.update), 0, 10, 0, 3)
-        local tag = text("key", 8, FAINT, 60)
+        fill(column:AddChildToVerticalBox(new("Spacer")))
+        ui.update = text("body", 12, FAINT)
+        pad(column:AddChildToVerticalBox(ui.update), 2, 14, 0, 0)
+        pad(column:AddChildToVerticalBox(sized(box(LINE, 1), nil, 1)), 0, 12, 0, 12)
+        local tag = text("key", 10, FAINT, 20)
         tag:SetText(FText("v" .. tostring(version or "")))
         column:AddChildToVerticalBox(tag)
     end
-
     local function build()
         choose_fonts()
         widget = StaticConstructObject(StaticFindObject("/Script/UMG.UserWidget"), FindFirstOf("GameInstance"))
@@ -478,7 +471,7 @@ function M.new(B, log, version, updater)
         widget.WidgetTree = tree
         ui = { rows = {}, tabs = {}, languages = {}, links = {} }
 
-        -- Two cards side by side: the key table, and a small gap, then the credits card (top-aligned).
+        -- Two cards side by side, same height: the key table, a gap, then the credits.
         local cards = new("HorizontalBox")
         tree.RootWidget = cards
 
@@ -492,12 +485,12 @@ function M.new(B, log, version, updater)
         build_rows(main)
         build_footer(main)
 
-        local card = box(INK, 0.6, 10)
-        card:SetPadding({ Left = 16, Top = 16, Right = 16, Bottom = 14 })
+        local card = box(INK, 0.94, 12)
+        card:SetPadding({ Left = 22, Top = 26, Right = 22, Bottom = 22 })
         local credits = new("VerticalBox")
         card:SetContent(credits)
         ui.credits_card = sized(card, CREDITS_WIDTH)
-        pad(cards:AddChildToHorizontalBox(ui.credits_card), 14, 0, 0, 0):SetVerticalAlignment(1)
+        pad(cards:AddChildToHorizontalBox(ui.credits_card), 16, 0, 0, 0):SetVerticalAlignment(0)
         build_credits(credits)
         local size = try(function()
             return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary"):GetViewportSize(controller)
@@ -662,7 +655,6 @@ function M.new(B, log, version, updater)
         end
         if ui and ui.links[index] then
             ui.links[index].flash = 1
-            ui.credits_boost = 1
         end
     end
 
@@ -677,12 +669,6 @@ function M.new(B, log, version, updater)
         widget:SetRenderTranslation({ X = 0, Y = (1 - e) * 12 })
         if ui.credits_card then
             ui.credits_card:SetRenderTranslation({ X = (1 - e) * 10, Y = 0 })     -- the card settles a beat after
-            -- Quiet at rest; lit while a link was just opened, U was pressed, or an update is waiting.
-            ui.credits_boost = math.max(0, (ui.credits_boost or 0) - dt / 1.5)
-            local state = updater and updater.state
-            local lit = ui.credits_boost > 0 or state == "available" or state == "installing" or state == "installed"
-            ui.credits_v = (ui.credits_v or CREDITS_REST) + ((lit and 1 or CREDITS_REST) - (ui.credits_v or CREDITS_REST)) * k
-            ui.credits_card:SetRenderOpacity(ui.credits_v)
         end
 
         switch_t = math.min(1, switch_t + dt / 0.2)
@@ -713,6 +699,10 @@ function M.new(B, log, version, updater)
             if math.abs(link.flash - link.drawn) > 0.003 then
                 link.drawn = link.flash
                 paint(link.label, mix(MUTED, PAPER, link.flash))
+                if link.bar then
+                    link.bar:SetBrushColor(rgba(SEAL, link.flash))
+                    link.bg:SetBrushColor(rgba(ROW, 0.9 * link.flash))
+                end
             end
         end
 
@@ -967,7 +957,6 @@ function M.new(B, log, version, updater)
             redraw = true
         end
         if pressed("U", dt) and updater then
-            ui.credits_boost = 1
             if updater.state == "available" then
                 updater.install()
                 set_status(L("updating"), true)
