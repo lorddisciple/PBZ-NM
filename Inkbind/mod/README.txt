@@ -1,0 +1,115 @@
+INKBIND - Rebind Every Key in Phantom Blade ZERO
+================================================
+Version 1.1.0 - by lorddisciple
+GitHub:     https://github.com/lorddisciple
+Nexus Mods: https://www.nexusmods.com/profile/vqw
+
+An in-game panel to rebind every keyboard and mouse key, including the ones the
+Controls menu locks. Fixes AZERTY keyboards. English, French and Chinese.
+
+FEATURES
+- Press Insert or F8 in the game: the panel opens over the game. A new key works
+  at once, no restart.
+- Drawn in the game's own fonts, so it looks like part of the game.
+- Rebind the keys the game locks: movement (WASD, arrow keys, the boat too),
+  lock-on target switching (mouse wheel), the pause key (Esc).
+- Rebind every action from the Controls menu, with keys that menu refuses.
+- Key already taken? Inkbind asks: swap the two keys, or keep both.
+- Ready-made layouts, one key press each: the game's keys (WASD), AZERTY
+  keyboard (ZQSD), ESDF. They move every key, actions included.
+- AZERTY fix: the number row (& é " ' ( - è _ ç à) works. In the base game these
+  keys do nothing and show up as an empty key.
+- Hidden keys follow your bindings. The game keeps copies of some keys that
+  ignore your settings: Phantom Edge long press on Left Ctrl, a second Dodge on
+  Left Shift, the boat's speed-up, tutorial-section keys. Inkbind makes them use
+  your keys.
+- A key used by two actions shows in amber.
+- Language: EN / FR / ZH in the top right corner, L to switch. English by default.
+
+REQUIREMENTS
+- Phantom Blade ZERO (Steam). Tested on build 26936481.
+- UE4SS for Phantom Blade ZERO (tested with UE4SS 4.0.0).
+
+INSTALL
+1. Install UE4SS and make sure it runs.
+2. Extract the archive into the game folder (the one with the "platform" folder).
+   You should end up with:
+   PBZ\platform\steam\ue4ss\Mods\Inkbind\enabled.txt
+3. Start the game. UE4SS.log shows "[Inkbind] Version 1.1.0 loaded."
+
+Use only one key rebinding mod at a time. If you have another one, turn it off
+(delete its enabled.txt, or set it to 0 in Mods\mods.txt).
+
+UPDATE
+Extract the new archive over the old one. Your keys are kept: they live in
+settings.lua, which the archive does not contain.
+
+THE PANEL
+Load your save and press Insert or F8 while you control your character.
+
+  Up / Down        choose an action
+  Left / Right     change tab (Tab works too)
+  Enter            change it, then press the new key (Esc cancels)
+                   on the Layouts tab: apply the layout
+  Backspace        back to the game's key
+  Delete           no key (keys the game locks only)
+  L                language: English, French, Chinese
+  G / N            open the author's GitHub / Nexus Mods page in your browser
+  Esc              close (Insert and F8 too)
+
+When the new key is already used by another action:
+  Enter = swap the two keys, Backspace = keep both, Esc = cancel.
+
+While the panel is open the game ignores your keys: nothing you press moves or
+attacks.
+
+LAYOUTS
+- Game default (WASD): every key back to the game's own.
+- AZERTY keyboard (ZQSD): every key moved to the same place on a French
+  keyboard (Q -> A, W -> Z, 1 -> &, 2 -> é, M -> , ...).
+- ESDF: the left hand one key to the right; every letter and number key moves
+  one key right (W -> E, Q -> W, F -> G ...).
+Layouts start from the game's default keys and replace what you set before.
+
+SETTINGS FILE
+Inkbind keeps everything in Mods\Inkbind\Scripts\settings.lua, made the first
+time the game starts with the mod. You can edit it in any text editor: save it
+and the change applies in the running game within about 2 seconds. Each line is
+explained in the file. To put an action on the mouse wheel, write WheelUp or
+WheelDown there. font_style = "engine" switches the panel to Unreal's default
+font.
+
+CHINESE TEXT
+Chinese uses the game's own Chinese font. If it ever shows as empty boxes,
+UE4SS.log lists the fonts the game has loaded: copy the name of one with Chinese
+characters into chinese_font in settings.lua, for example:
+  chinese_font = "/Game/PBZContent/UI/Fonts/ZH_FZKaiTi_Font.ZH_FZKaiTi_Font",
+
+GOOD TO KNOW
+- The game's Controls menu and tutorial texts still show the old keys (WASD, the
+  mouse wheel, an empty key for AZERTY digits). Only the pictures are old.
+- Locked keys and hidden copies are changed in memory only: without Inkbind the
+  game has its own keys again. Actions from the Controls menu are saved by the
+  game with its settings.
+- Not changed: menu keys (Confirm, Back, Switch Tab), Special Skill
+  combinations, quick-time event keys, controller buttons.
+
+UNINSTALL
+1. In the panel, open the Layouts tab and apply "Game default (WASD)", so the
+   game gets its own keys back.
+2. Delete PBZ\platform\steam\ue4ss\Mods\Inkbind.
+No game file is changed and saves are not touched.
+
+CHANGELOG
+1.1.0
+- The panel uses the game's own fonts; Chinese works without any setting.
+- Swap or keep both when a key is already used.
+- Layouts tab: game default (WASD), AZERTY (ZQSD), ESDF.
+- Credits column.
+1.0.0
+- First release.
+
+THANKS
+- The UE4SS team.
+- The author of PBZControlRemapper, whose mod first documented which keys the
+  game locks.

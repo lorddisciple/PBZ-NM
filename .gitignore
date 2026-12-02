@@ -1,0 +1,17 @@
+# Built archives (made by tools/build.py, uploaded to Nexus Mods)
+dist/
+*.zip
+
+# Player settings made by the mods at runtime
+settings.lua
+*.tmp
+
+# Private notes for the Nexus Mods pages
+NEXUS_PAGE.md
+
+# Python / OS
+__pycache__/
+*.pyc
+Thumbs.db
+desktop.ini
+.DS_Store
