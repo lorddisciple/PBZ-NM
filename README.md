@@ -1,7 +1,10 @@
-# PBZ-NM — Phantom Blade ZERO mods
+# PBZ-NM
 
-Mods for **Phantom Blade ZERO** (PC, Steam), by **lorddisciple**.
-Every mod here is also published on [Nexus Mods](https://www.nexusmods.com/profile/vqw).
+My mods for **Phantom Blade ZERO** (PC, Steam).
+
+I'm lorddisciple, and I make every mod in this repository myself. It only holds my own work: no third-party mods,
+no reuploads. Each mod is also on my [Nexus Mods page](https://www.nexusmods.com/profile/vqw), which is the easiest
+place to download them.
 
 ## Mods
 
@@ -9,45 +12,56 @@ Every mod here is also published on [Nexus Mods](https://www.nexusmods.com/profi
 |---|---|---|
 | [**Inkbind**](Inkbind/) | Rebind every keyboard and mouse key from an in-game panel, including the keys the Controls menu locks. AZERTY fix, one-press layouts, English / French / Chinese. | 1.1.0 |
 
-## Installing a mod
+More are on the way.
 
-Most mods here are [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mods:
+## Installing
+
+My mods are [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mods:
 
 1. Install **UE4SS for Phantom Blade ZERO** and check that it runs.
 2. Download the mod's archive from its Nexus Mods page.
 3. Extract it into the game folder (the one that contains the `platform` folder).
 
-Each mod's folder has its own README with the details.
+Each mod has its own README with the details.
 
-## Repository layout
+## Support my work
+
+If my mods made your game better and you want to help me keep making new ones and updating the old ones, you can
+send a tip in crypto. Thank you, it really helps.
+
+**Ethereum (ETH)**
+```
+0xf1EE36D666B2338c67f2D689f1656c9F7381Fb87
+```
+
+**Bitcoin (BTC)**
+```
+bc1qzc7qdrcgkhzmgsnls8mjuauj37sek9gj2ktx0p
+```
+
+Only send ETH on the Ethereum network to the ETH address, and BTC to the BTC address.
+
+Endorsing the mods on Nexus Mods helps a lot too, and it's free.
+
+## Bugs and ideas
+
+Open an issue here, or post in the Bugs tab of the mod's Nexus Mods page. Please add the end of your `UE4SS.log`
+(in `PBZ\platform\steam\ue4ss\`), it tells me what went wrong.
+
+## For developers
 
 ```
 PBZ-NM/
-├── README.md            this page
-├── tools/
-│   └── build.py         builds the release archive of any mod
+├── tools/build.py       builds the release archive of a mod
 └── <ModName>/
-    ├── README.md        what the mod does, how to use it
+    ├── README.md
     ├── CHANGELOG.md
     └── mod/             exactly what goes into ...\ue4ss\Mods\<ModName>\
 ```
 
-Build the archives (Python 3, no extra package):
-
-```
-python tools/build.py            # every mod
-python tools/build.py Inkbind    # one mod
-```
-
-They are written to `dist/<ModName>-<version>.zip`, ready to extract into the game folder.
+`python tools/build.py` builds every mod into `dist/<ModName>-<version>.zip` (Python 3, nothing to install).
 
 ## License
 
-**All rights reserved.** You may read this code and play the mods, but you may not reuse, copy, modify or
-re-upload any part of it. Changes are welcome only as pull requests to this repository.
-See [LICENSE](LICENSE) for the full terms.
-
-## Bugs and ideas
-
-Open an issue here, or post in the Bugs tab of the mod's Nexus Mods page. For a UE4SS mod, please add the end of
-`UE4SS.log` (in `PBZ\platform\steam\ue4ss\`).
+**All rights reserved.** You can read the code and play the mods, but you can't reuse, copy, modify or re-upload any
+part of it. Changes are welcome only as pull requests to this repository. Full terms in [LICENSE](LICENSE).
