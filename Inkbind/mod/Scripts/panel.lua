@@ -26,7 +26,7 @@ local SEAL = { 0.52, 0.035, 0.022 }           -- vermilion
 local AMBER = { 0.80, 0.50, 0.20 }            -- key shared with another action
 
 local MAIN_WIDTH = 620
-local CREDITS_WIDTH = 196
+local CREDITS_WIDTH = 176
 local MAX_ROWS = 12
 
 -- The game's own fonts (loaded by the game for its menus). Missing ones fall back to Unreal's default font.
@@ -417,52 +417,55 @@ function M.new(B, log, version, updater)
         main:AddChildToVerticalBox(ui.help)
     end
 
+    local function wrap(block)
+        pcall(function() block:SetAutoWrapText(true) end)
+        return block
+    end
+
+    -- The credits: a small card of its own, to the right of the key table.
     local function build_credits(column)
         local head = new("HorizontalBox")
-        pad(head:AddChildToHorizontalBox(sized(box(SEAL, 1, 1), 5, 5)), 0, 0, 10, 0):SetVerticalAlignment(2)
-        local title = text("title", 11, PAPER, language() == "zh" and 80 or 220)
+        pad(head:AddChildToHorizontalBox(sized(box(SEAL, 1, 1), 5, 5)), 0, 0, 9, 0):SetVerticalAlignment(2)
+        local title = text("title", 10, PAPER, language() == "zh" and 80 or 220)
         title:SetText(FText(L("credits")))
         head:AddChildToHorizontalBox(title):SetVerticalAlignment(2)
         column:AddChildToVerticalBox(head)
+        pad(column:AddChildToVerticalBox(sized(box(LINE, 1), nil, 1)), 0, 12, 0, 0)
 
-        local made = text("body", 11, MUTED)
+        local made = wrap(text("body", 10, MUTED))
         made:SetText(FText(L("made_by")))
-        pad(column:AddChildToVerticalBox(made), 0, 22, 0, 2)
-        local author = text("brand", 16, PAPER, 60)
+        pad(column:AddChildToVerticalBox(made), 0, 12, 0, 1)
+        local author = text("brand", 14, PAPER, 40)
         author:SetText(FText(CREDITS.author))
         column:AddChildToVerticalBox(author)
 
         ui.links = {}
         for index, link in ipairs(CREDITS.links) do
             local line = new("HorizontalBox")
-            local letter = text("key", 10, PAPER)
+            local letter = text("key", 9, PAPER)
             letter:SetText(FText(link.key))
-            local chip = chip_with(letter, 24)
-            line:AddChildToHorizontalBox(chip):SetVerticalAlignment(2)
-            local label = text("body", 12, MUTED)
+            line:AddChildToHorizontalBox(chip_with(letter, 22)):SetVerticalAlignment(2)
+            local label = text("body", 11, MUTED)
             label:SetText(FText(link.label))
-            pad(line:AddChildToHorizontalBox(label), 10, 0, 0, 0):SetVerticalAlignment(2)
-            pad(column:AddChildToVerticalBox(line), 0, index == 1 and 26 or 12, 0, 3)
-            local shown = text("key", 9, FAINT)
+            pad(line:AddChildToHorizontalBox(label), 8, 0, 0, 0):SetVerticalAlignment(2)
+            pad(column:AddChildToVerticalBox(line), 0, index == 1 and 14 or 8, 0, 2)
+            local shown = text("key", 8, FAINT)
             shown:SetText(FText(link.shown))
-            pad(column:AddChildToVerticalBox(shown), 34, 0, 0, 0)
+            column:AddChildToVerticalBox(shown)
             ui.links[index] = { label = label, flash = 0, drawn = -1 }
         end
-        local hint = text("body", 10, FAINT)
+        local hint = wrap(text("body", 9, FAINT))
         hint:SetText(FText(L("open_hint")))
-        pad(column:AddChildToVerticalBox(hint), 0, 10, 0, 0)
+        pad(column:AddChildToVerticalBox(hint), 0, 6, 0, 0)
 
-        local thanks = text("body", 11, MUTED)
-        thanks:SetText(FText(L("thanks")))
-        pad(column:AddChildToVerticalBox(thanks), 0, 26, 0, 2)
-        local ue4ss = text("body", 12, PAPER)
-        ue4ss:SetText(FText(L("ue4ss")))
-        column:AddChildToVerticalBox(ue4ss)
+        local thanks = wrap(text("body", 10, MUTED))
+        thanks:SetText(FText(L("thanks") .. "  ·  " .. L("ue4ss")))
+        pad(column:AddChildToVerticalBox(thanks), 0, 14, 0, 0)
 
-        fill(column:AddChildToVerticalBox(new("Spacer")))
-        ui.update = text("body", 10, FAINT)
-        pad(column:AddChildToVerticalBox(ui.update), 0, 0, 0, 4)
-        local tag = text("key", 9, FAINT, 60)
+        pad(column:AddChildToVerticalBox(sized(box(LINE, 1), nil, 1)), 0, 12, 0, 0)
+        ui.update = wrap(text("body", 9, FAINT))
+        pad(column:AddChildToVerticalBox(ui.update), 0, 10, 0, 3)
+        local tag = text("key", 8, FAINT, 60)
         tag:SetText(FText("v" .. tostring(version or "")))
         column:AddChildToVerticalBox(tag)
     end
@@ -474,25 +477,27 @@ function M.new(B, log, version, updater)
         widget.WidgetTree = tree
         ui = { rows = {}, tabs = {}, languages = {}, links = {} }
 
+        -- Two cards side by side: the key table, and a small gap, then the credits card (top-aligned).
+        local cards = new("HorizontalBox")
+        tree.RootWidget = cards
+
         local panel = box(INK, 0.94, 12)
         panel:SetPadding({ Left = 30, Top = 26, Right = 28, Bottom = 22 })
-        tree.RootWidget = sized(panel, MAIN_WIDTH + CREDITS_WIDTH + 57)
-        local columns = new("HorizontalBox")
-        panel:SetContent(columns)
-
+        cards:AddChildToHorizontalBox(sized(panel, MAIN_WIDTH + 58)):SetVerticalAlignment(1)
         local main = new("VerticalBox")
-        fill(columns:AddChildToHorizontalBox(main))
+        panel:SetContent(main)
         build_header(main)
         build_tabs(main)
         build_rows(main)
         build_footer(main)
 
-        pad(columns:AddChildToHorizontalBox(sized(box(LINE, 1), 1, nil)), 28, 2, 24, 2)
-
+        local card = box(INK, 0.94, 10)
+        card:SetPadding({ Left = 18, Top = 18, Right = 18, Bottom = 16 })
         local credits = new("VerticalBox")
-        columns:AddChildToHorizontalBox(sized(credits, CREDITS_WIDTH, nil))
+        card:SetContent(credits)
+        ui.credits_card = sized(card, CREDITS_WIDTH)
+        pad(cards:AddChildToHorizontalBox(ui.credits_card), 14, 0, 0, 0):SetVerticalAlignment(1)
         build_credits(credits)
-
         local size = try(function()
             return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary"):GetViewportSize(controller)
         end)
@@ -668,6 +673,9 @@ function M.new(B, log, version, updater)
         local e = ease(open_t)
         widget:SetRenderOpacity(e)
         widget:SetRenderTranslation({ X = 0, Y = (1 - e) * 12 })
+        if ui.credits_card then
+            ui.credits_card:SetRenderTranslation({ X = (1 - e) * 10, Y = 0 })     -- the card settles a beat after
+        end
 
         switch_t = math.min(1, switch_t + dt / 0.2)
         local s = ease(switch_t)
@@ -784,7 +792,10 @@ function M.new(B, log, version, updater)
         controller = try(function() return FindFirstOf("PlayerController") end)
         pawn = is_valid(controller) and try(function() return controller.Pawn end) or nil
         if not is_valid(controller) or not is_valid(pawn) then
-            log("The panel opens once you are in control of your character.")
+            if os.time() - (self.told_wait or 0) >= 5 then      -- once every few seconds, not on every key press
+                self.told_wait = os.time()
+                log("The panel opens once you are in control of your character.")
+            end
             controller, pawn = nil, nil
             return
         end

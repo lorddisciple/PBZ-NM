@@ -139,13 +139,14 @@ function U.new(opts)
     local function run(name, lines)
         local script = work .. name .. ".cmd"
         local body = "@echo off\r\ncd /d \"%~dp0\"\r\n" .. table.concat(lines, "\r\n") .. "\r\n:end\r\necho done> " ..
-            name .. ".done\r\n"
+            name .. ".done\r\nexit /b 0\r\n"
         os.remove(work .. name .. ".done")
         if not write(script, body) then
             return false
         end
-        -- /min: the job runs in a minimised window, so no console pops up over the game while it downloads.
-        os.execute('start "" /min "' .. script .. '"')
+        -- "cmd /d /c call": the window closes by itself when the job ends (start on a .cmd file would use cmd /K
+        -- and leave a prompt open). /min keeps it minimised; <nul so nothing ever waits for the keyboard.
+        os.execute('start "" /min cmd /d /c call "' .. script .. '" <nul')
         job, started = name, os.time()
         return true
     end
@@ -171,7 +172,7 @@ function U.new(opts)
         self.state, self.problem = "checking", nil
         run("check", {
             "del /q manifest.txt manifest.part 2>nul",
-            'curl.exe -s -f -L --max-time 30 -o manifest.part "' .. url .. '" || goto end',
+            'curl.exe -s -f -L --max-time 30 -o manifest.part "' .. url .. '" <nul || goto end',
             "move /y manifest.part manifest.txt >nul",
         })
     end
@@ -195,11 +196,11 @@ function U.new(opts)
         run("install", {
             "del /q package.zip package.part hash.txt 2>nul",
             "if exist staging rmdir /s /q staging",
-            'curl.exe -s -f -L --max-time 300 -o package.part "' .. self.latest.url .. '" || goto end',
+            'curl.exe -s -f -L --max-time 300 -o package.part "' .. self.latest.url .. '" <nul || goto end',
             "move /y package.part package.zip >nul",
-            "certutil -hashfile package.zip SHA256 > hash.txt",
+            "certutil -hashfile package.zip SHA256 > hash.txt <nul",
             "mkdir staging",
-            "tar -xf package.zip -C staging",
+            "tar -xf package.zip -C staging <nul",
         })
     end
 

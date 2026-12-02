@@ -1,5 +1,10 @@
 # Inkbind changelog
 
+## 1.2.1
+- Credits in a smaller card of their own, to the right of the key table.
+- The update check and install no longer leave a command window open.
+- The "panel opens once you are in control" message is written at most every few seconds.
+
 ## 1.2.0
 - Auto-update from GitHub: Inkbind tells you when a new version is out, press U in the panel to install it.
   The download is checked (SHA-256) before anything is replaced, and your settings are kept.
