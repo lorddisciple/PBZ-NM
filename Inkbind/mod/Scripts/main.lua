@@ -2,7 +2,7 @@
 -- Rebind every keyboard and mouse key, the ones the game's Controls menu locks included, from an in-game panel
 -- (Insert or F8). Works with AZERTY keyboards (& é " ' ( - è _ ç à). Panel in English, French and Chinese.
 
-local VERSION = "1.3.0"
+local VERSION = "1.4.0"
 local FRAME_MS = 16
 local CHECK_S = 2.0
 
@@ -45,6 +45,7 @@ local function frame()
     local now = os.clock()
     local dt = math.max(0.001, math.min(0.1, now - last))
     last = now
+    pcall(panel.poll_pad_combo, dt)          -- L3 + R3 on the controller
     if panel.open then
         panel.tick(dt)
     end
@@ -56,7 +57,8 @@ local function frame()
     end
     updater.poll()
     since_check = since_check + dt
-    if since_check >= CHECK_S then
+    -- Every 2 s while the panel is open (it shows the keys), every 4 s in play: lighter on the game.
+    if since_check >= (panel.open and CHECK_S or CHECK_S * 2) then
         since_check = 0
         B.sync()
         if panel.open then

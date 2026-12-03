@@ -71,6 +71,14 @@ local HIDDEN = {
     { "only_weapon", "IA_ChangeWeapon", 1, game = "One", follows = "switch_weapon" },
     { "only_map", "IA_Map", 1, game = "M", follows = "map" },
     { "only_sense", "IA_Sense_Default", 2, game = "V", follows = "minds_eye" },
+    -- The same hidden copies on the controller (positions from the game's own lists): they follow the controller
+    -- button of their action.
+    { "default", "IA_PerfectDodge", 19, game = "Gamepad_RightShoulder", follows = "dodge", pad = true },
+    { "ship", "IA_Sprint", 8, game = "Gamepad_RightShoulder", follows = "sprint", pad = true },
+    { "only_option", "IA_PushGameSystemMenu", 1, game = "Gamepad_Special_Right", follows = "character_menu", pad = true },
+    { "only_weapon", "IA_ChangeWeapon", 2, game = "Gamepad_DPad_Left", follows = "switch_weapon", pad = true },
+    { "only_map", "IA_Map", 2, game = "Gamepad_Special_Left", follows = "map", pad = true },
+    { "only_sense", "IA_Sense_Default", 3, game = "Gamepad_Special_Left", follows = "minds_eye", pad = true },
 }
 
 -- Menu actions: setting name -> row name in the player's key profile.
@@ -91,7 +99,8 @@ for name, setting in pairs(LOCKED) do
     end
 end
 for _, copy in ipairs(HIDDEN) do
-    places[#places + 1] = { imc = copy[1], action = copy[2], hint = copy[3], game = copy.game, follows = copy.follows }
+    places[#places + 1] = { imc = copy[1], action = copy[2], hint = copy[3], game = copy.game, follows = copy.follows,
+        pad = copy.pad }
 end
 
 -- Settings ----------------------------------------------------------------------------------------------------------
@@ -102,12 +111,13 @@ local fresh_cfg = false     -- new settings since the last sync
 
 local function defaults()
     local c = { enabled = true, language = "en", open_keys = { "Insert", "F8" }, plain_text = false, font_style = "game", check_updates = true, keyboard_layout = "auto",
-        chinese_font = "", follow_hidden = true, log_changes = false, locked = {}, actions = {} }
+        chinese_font = "", follow_hidden = true, log_changes = false, locked = {}, actions = {}, pad_actions = {} }
     for name, setting in pairs(LOCKED) do
         c.locked[name] = setting.game
     end
     for name in pairs(ROW) do
         c.actions[name] = ""
+        c.pad_actions[name] = ""
     end
     return c
 end
@@ -149,6 +159,16 @@ local function from_table(t)
             end
         end
     end
+    for name, text in pairs(type(t.controller) == "table" and t.controller or {}) do
+        if ROW[name] and text ~= "" then
+            local key = K.parse(text)
+            if key and K.is_pad(key) then
+                c.pad_actions[name] = key
+            else
+                log("settings.lua: \"" .. tostring(text) .. "\" is not a controller button (controller." .. name .. ").")
+            end
+        end
+    end
     for name, text in pairs(type(t.actions) == "table" and t.actions or {}) do
         if ROW[name] and text ~= "" then
             local key = K.parse(text)
@@ -166,7 +186,8 @@ local function to_table(c)
     local t = { enabled = c.enabled, language = c.language, plain_text = c.plain_text, font_style = c.font_style,
         check_updates = c.check_updates, keyboard_layout = c.keyboard_layout,
         chinese_font = c.chinese_font,
-        follow_hidden = c.follow_hidden, log_changes = c.log_changes, movement = {}, other = {}, actions = {} }
+        follow_hidden = c.follow_hidden, log_changes = c.log_changes, movement = {}, other = {}, actions = {},
+        controller = {} }
     t.open_key = c.open_keys[1] and K.written(c.open_keys[1]) or "None"
     t.open_key_2 = c.open_keys[2] and K.written(c.open_keys[2]) or "None"
     for _, name in ipairs(S.MOVEMENT) do
@@ -178,6 +199,8 @@ local function to_table(c)
     for _, name in ipairs(S.ACTIONS) do
         local key = c.actions[name]
         t.actions[name] = (key and key ~= "") and K.written(key) or ""
+        local pad = c.pad_actions[name]
+        t.controller[name] = (pad and pad ~= "") and K.written(pad) or ""
     end
     return t
 end
@@ -212,7 +235,7 @@ local function load_settings()
     cfg = from_table(t)
     fresh_cfg = true
     -- A file from an older version lacks the newer options: write it again (same values) so they show up in it.
-    for _, option in ipairs({ "font_style", "check_updates", "keyboard_layout", "plain_text", "chinese_font" }) do
+    for _, option in ipairs({ "font_style", "check_updates", "keyboard_layout", "plain_text", "chinese_font", "controller" }) do
         if not text:find("%f[%w_]" .. option .. "%s*=") then
             local problem = S.write(SETTINGS_PATH, S.render(to_table(cfg)))
             if problem then
@@ -359,25 +382,37 @@ end
 local function read_profile(profile)
     local rows = {}
     profile.PlayerMappedKeys:ForEach(function(name_param, row_param)
-        local list = {}
+        local keyboard, pad = {}, {}
         row_param:get().Mappings:ForEach(function(item_param)
             local item = item_param:get()
             local default = item.DefaultKey.KeyName:ToString()
-            if not K.is_controller(default) then
-                list[#list + 1] = { slot = tonumber(tostring(item.Slot)) or 0, default = default,
-                    key = item.CurrentKey.KeyName:ToString() }
+            local entry = { slot = tonumber(tostring(item.Slot)) or 0, default = default,
+                key = item.CurrentKey.KeyName:ToString() }
+            if K.is_controller(default) then
+                pad[#pad + 1] = entry
+            else
+                keyboard[#keyboard + 1] = entry
             end
         end)
-        if #list > 0 then
+        -- The slots sharing the first slot's default key are "the" key of the row (some rows have several).
+        local function group(list)
+            if #list == 0 then
+                return nil
+            end
             table.sort(list, function(a, b) return a.slot < b.slot end)
             local first = list[1]
-            local row = { key = first.key, default = first.default, slots = {} }
+            local g = { key = first.key, default = first.default, slots = {} }
             for _, item in ipairs(list) do
                 if item.default == first.default then
-                    row.slots[#row.slots + 1] = item.slot
-                    row.mixed = row.mixed or item.key ~= first.key
+                    g.slots[#g.slots + 1] = item.slot
+                    g.mixed = g.mixed or item.key ~= first.key
                 end
             end
+            return g
+        end
+        local row = group(keyboard) or { slots = {} }
+        row.pad = group(pad)
+        if #keyboard > 0 or row.pad then
             rows[name_param:get():ToString()] = row
         end
     end)
@@ -433,6 +468,10 @@ local function wanted(place)
         return place.game
     end
     local row = profile_rows[ROW[place.follows]]
+    if place.pad then
+        local pad = row and row.pad
+        return (pad and pad.key and pad.key ~= "") and pad.key or place.game
+    end
     return (row and row.key and row.key ~= "") and row.key or place.game
 end
 
@@ -461,6 +500,30 @@ local function apply_actions(settings)
                 end
             elseif attempt.count == 4 then
                 log(name .. ": the game keeps " .. row.key .. " instead of " .. key .. ".")
+            end
+        end
+    end
+    for name, key in pairs(cfg.pad_actions) do
+        local row_name = ROW[name]
+        local pad = profile_rows[row_name] and profile_rows[row_name].pad
+        if key ~= "" and pad and (pad.key ~= key or pad.mixed) then
+            local id = row_name .. "#pad"
+            local attempt = attempts[id]
+            if not attempt or attempt.key ~= key then
+                attempt = { key = key, count = 0 }
+                attempts[id] = attempt
+            end
+            attempt.count = attempt.count + 1
+            if attempt.count <= 3 then
+                local ok, problem = pcall(map_row, settings, row_name, pad, key)
+                if ok then
+                    changed(name .. " (controller): " .. tostring(pad.key) .. " -> " .. key)
+                    any = true
+                else
+                    log(name .. " could not be set to " .. key .. ": " .. tostring(problem))
+                end
+            elseif attempt.count == 4 then
+                log(name .. ": the game keeps " .. tostring(pad.key) .. " instead of " .. key .. " on the controller.")
             end
         end
     end
@@ -537,7 +600,11 @@ function B.is_action(name)
 end
 
 -- The key a setting has now (engine name), or nil while the game has not loaded the profile yet.
-function B.key_of(name)
+function B.key_of(name, pad)
+    if pad then
+        local row = ROW[name] and profile_rows[ROW[name]]
+        return row and row.pad and row.pad.key or nil
+    end
     if LOCKED[name] then
         return cfg.locked[name]
     end
@@ -545,8 +612,23 @@ function B.key_of(name)
     return row and row.key or nil
 end
 
+-- True when a setting has a controller button Inkbind can change (the locked keyboard-only ones have none).
+function B.has_pad(name)
+    local row = ROW[name] and profile_rows[ROW[name]]
+    return row ~= nil and row.pad ~= nil
+end
+
 -- Sets a key (engine name, or K.NONE for a locked key). Returns nil, or what went wrong.
-function B.set(name, key)
+function B.set(name, key, pad)
+    if pad then
+        if not B.has_pad(name) then
+            return "no_pad"
+        end
+        cfg.pad_actions[name] = key
+        local problem = save_settings()
+        B.sync()
+        return problem
+    end
     if LOCKED[name] then
         cfg.locked[name] = key
     elseif ROW[name] then
@@ -563,7 +645,24 @@ function B.set(name, key)
 end
 
 -- Back to the game's own key.
-function B.reset(name)
+function B.reset(name, pad)
+    if pad then
+        if not B.has_pad(name) then
+            return "no_pad"
+        end
+        cfg.pad_actions[name] = ""
+        local problem = save_settings()
+        local settings = input_settings()
+        local row = profile_rows[ROW[name]].pad
+        if settings and (row.key ~= row.default or row.mixed) then
+            local ok, trouble = pcall(map_row, settings, ROW[name], row, row.default)
+            if not ok then
+                problem = problem or tostring(trouble)
+            end
+        end
+        B.sync()
+        return problem
+    end
     if LOCKED[name] then
         return B.set(name, LOCKED[name].game)
     end

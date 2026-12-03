@@ -5,12 +5,14 @@ Rebind every key in Phantom Blade ZERO, even the ones the game won't let you tou
 I made Inkbind because the game locks half of its keys and ignores AZERTY keyboards. It's a UE4SS Lua mod that adds an in-game key binding panel. It changes every keyboard and mouse key,
 including the keys the Controls menu locks, fixes AZERTY keyboards, and speaks English, French and Chinese.
 
-[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · [Releases](https://github.com/lorddisciple/PBZ-NM/releases) · Version 1.3.0 · [Changelog](CHANGELOG.md)
+[Download on Nexus Mods](https://www.nexusmods.com/profile/vqw) · [Releases](https://github.com/lorddisciple/PBZ-NM/releases) · Version 1.4.0 · [Changelog](CHANGELOG.md)
 
 ## Features
 
 - **Insert** or **F8** opens the panel over the game. A new key works at once, no restart.
 - Drawn in the game's own fonts: ink-black panel, vermilion seal. Keys look like keycaps, mouse buttons like a mouse.
+- **Controller:** rebind every action's controller button from the same panel. **L3 + R3** opens it; the panel follows
+  the device you use (keyboard by default), and a controller tab draws the pad with what each button does.
 - **Keyboard tab:** your keyboard and mouse drawn with what every key does, coloured by movement, combat and exploration.
 - **Locked keys unlocked:** movement (WASD, arrow keys, the boat), lock-on target switching (mouse wheel), the pause key.
 - **Every Controls menu action**, including keys that menu refuses.
@@ -49,6 +51,23 @@ Use only one key rebinding mod at a time. To update, extract the new version ove
 | Esc | close |
 
 If the new key is already used: **Enter** swaps the two keys, **Backspace** keeps both, **Esc** cancels.
+
+### On a controller
+
+Press any controller button in the panel (or open it with **L3 + R3**) and it switches to the controller.
+
+| Button | Action |
+|---|---|
+| D-pad / left stick | choose an action |
+| LB / RB | change tab |
+| A | change the button, then press the new one (short B press = B, hold B = cancel) |
+| X | back to the game's button |
+| View | language |
+| B | close |
+| Controller tab | browse the buttons, A jumps to the action |
+
+Conflicts: **A** swaps, **X** keeps both, **B** cancels. Moving, walking, the camera, lock-on switching and the pause
+menu stay on the sticks and the Menu button: the game gives them no button to change.
 
 ## Settings
 

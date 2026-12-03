@@ -1,11 +1,12 @@
 INKBIND - Rebind Every Key in Phantom Blade ZERO
 ================================================
-Version 1.3.0 - by lorddisciple
+Version 1.4.0 - by lorddisciple
 GitHub:     https://github.com/lorddisciple
 Nexus Mods: https://www.nexusmods.com/profile/vqw
 
 An in-game panel to rebind every keyboard and mouse key, including the ones the
-Controls menu locks. Fixes AZERTY keyboards. English, French and Chinese.
+Controls menu locks, and every controller button. Fixes AZERTY keyboards.
+English, French and Chinese.
 
 FEATURES
 - Press Insert or F8 in the game: the panel opens over the game. A new key works
@@ -26,6 +27,9 @@ FEATURES
 - A key used by two actions shows in amber.
 - Keys are drawn as keycaps and mouse buttons as a small mouse.
 - Keyboard tab: your keyboard and mouse with what each key does.
+- Controller: rebind every action's controller button from the same panel.
+  Open it with L3 + R3 (both sticks pressed). A controller tab draws the
+  controller with what each button does.
 - Language: EN / FR / ZH in the top right corner, L to switch. English by default.
 - Updates itself: when a new version is out, the panel says so; press U to install.
 
@@ -38,7 +42,7 @@ INSTALL
 2. Extract the archive into the game folder (the one with the "platform" folder).
    You should end up with:
    PBZ\platform\steam\ue4ss\Mods\Inkbind\enabled.txt
-3. Start the game. UE4SS.log shows "[Inkbind] Version 1.3.0 loaded."
+3. Start the game. UE4SS.log shows "[Inkbind] Version 1.4.0 loaded."
 
 Use only one key rebinding mod at a time. If you have another one, turn it off
 (delete its enabled.txt, or set it to 0 in Mods\mods.txt).
@@ -62,8 +66,26 @@ Load your save and press Insert or F8 while you control your character.
   Keyboard tab     arrows browse the keys, Enter jumps to the action
   Esc              close (Insert and F8 too)
 
+ON A CONTROLLER
+The panel opens on the keyboard. Press any controller button (or open it with
+L3 + R3) and it switches to the controller: the rows then show buttons, and
+the last tab draws the controller.
+
+  D-pad / left stick   choose an action
+  LB / RB              change tab
+  A                    change it, then press the new button
+                       (a short press on B picks B; hold B to cancel)
+  X                    back to the game's button
+  View                 language
+  B                    close
+  Controller tab       browse the buttons, A jumps to the action
+
+Moving, walking, the camera, lock-on switching and the pause menu stay on the
+sticks and the Menu button: the game gives them no button to change.
+
 When the new key is already used by another action, the row asks:
   Enter = swap the two keys, Backspace = keep both, Esc = cancel.
+  (controller: A = swap, X = keep both, B = cancel)
 If no key is pressed within 5 seconds, nothing changes.
 
 While the panel is open the game ignores your keys: nothing you press moves or
@@ -104,8 +126,8 @@ GOOD TO KNOW
 - Locked keys and hidden copies are changed in memory only: without Inkbind the
   game has its own keys again. Actions from the Controls menu are saved by the
   game with its settings.
-- Not changed: menu keys (Confirm, Back, Switch Tab), Special Skill
-  combinations, quick-time event keys, controller buttons.
+- Not changed: menu keys (Confirm, Back, Switch Tab, on keyboard and controller),
+  Special Skill combinations, quick-time event keys.
 
 UNINSTALL
 1. In the panel, open the Layouts tab and apply "Game default (WASD)", so the
@@ -114,6 +136,10 @@ UNINSTALL
 No game file is changed and saves are not touched.
 
 CHANGELOG
+1.4.0
+- Controller support: rebind controller buttons, L3 + R3 opens the panel,
+  controller tab, the panel follows the device you use.
+- Lighter on the game while you play.
 1.3.0
 - Keycaps, 5 s key choice, conflict question in the row, Keyboard tab.
 - Smoother opening animation.

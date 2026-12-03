@@ -1,5 +1,15 @@
 # Inkbind changelog
 
+## 1.4.0
+- Controller support: every action's controller button can be changed from the panel. The new button really
+  replaces the game's (its hidden copies follow too: second Dodge, boat speed-up, menu, map, Mind's Eye).
+- L3 + R3 opens the panel. It opens on the keyboard and switches to whatever device you press.
+- Controller navigation: d-pad or left stick, LB / RB tabs, A change, X default, B close (hold B to cancel a choice),
+  View language.
+- Controller tab: the controller drawn with what each button does, coloured by movement / combat / exploration.
+- settings.lua gets a controller section (PadA, PadRB, PadUp...).
+- Lighter on the game: fewer engine calls per frame, in play and in the panel.
+
 ## 1.3.0
 - Keys are drawn as keycaps, mouse buttons as a small mouse; the help line uses keycaps too.
 - Choosing a key opens the row: it waits 5 seconds (then gives up), and the new key drops into place.

@@ -104,6 +104,32 @@ add("ThumbMouseButton2", "Mouse5")
 add("MouseScrollUp", "WheelUp", "ScrollUp")
 add("MouseScrollDown", "WheelDown", "ScrollDown")
 
+-- Controller buttons (Xbox names; the engine's names are the same for every pad).
+local PAD = {
+    { "Gamepad_FaceButton_Bottom", "PadA", "A" }, { "Gamepad_FaceButton_Right", "PadB", "B" },
+    { "Gamepad_FaceButton_Left", "PadX", "X" }, { "Gamepad_FaceButton_Top", "PadY", "Y" },
+    { "Gamepad_LeftShoulder", "PadLB", "LB" }, { "Gamepad_RightShoulder", "PadRB", "RB" },
+    { "Gamepad_LeftTrigger", "PadLT", "LT" }, { "Gamepad_RightTrigger", "PadRT", "RT" },
+    { "Gamepad_LeftTriggerAxis", "PadLTAxis", "LT" }, { "Gamepad_RightTriggerAxis", "PadRTAxis", "RT" },
+    { "Gamepad_LeftThumbstick", "PadL3", "L3" }, { "Gamepad_RightThumbstick", "PadR3", "R3" },
+    { "Gamepad_DPad_Up", "PadUp", "Up" }, { "Gamepad_DPad_Down", "PadDown", "Down" },
+    { "Gamepad_DPad_Left", "PadLeft", "Left" }, { "Gamepad_DPad_Right", "PadRight", "Right" },
+    { "Gamepad_Special_Left", "PadView", "View" }, { "Gamepad_Special_Right", "PadMenu", "Menu" },
+}
+K.PAD_GLYPH = {}        -- engine name -> what the controller glyph shows (A, LB, Up...)
+K.PAD_LISTEN = {}       -- buttons the panel listens to when waiting for a new controller button
+for _, pad in ipairs(PAD) do
+    add(pad[1], pad[2])
+    K.PAD_GLYPH[pad[1]] = pad[3]
+    if not pad[1]:find("Axis$") then
+        K.PAD_LISTEN[#K.PAD_LISTEN + 1] = pad[1]
+    end
+end
+
+function K.is_pad(engine)
+    return K.PAD_GLYPH[engine] ~= nil
+end
+
 -- Text from settings.lua -> engine name, K.NONE, or nil when it is not a key.
 function K.parse(text)
     if type(text) == "number" then
@@ -127,7 +153,7 @@ end
 -- Keys the panel listens to while it waits for a new key. The wheel is left out: it is "down" for a single frame.
 K.LISTEN = {}
 for _, entry in ipairs(entries) do
-    if entry.engine ~= "MouseScrollUp" and entry.engine ~= "MouseScrollDown" then
+    if entry.engine ~= "MouseScrollUp" and entry.engine ~= "MouseScrollDown" and not K.PAD_GLYPH[entry.engine] then
         K.LISTEN[#K.LISTEN + 1] = entry.engine
     end
 end

@@ -137,6 +137,44 @@ local AZERTY_ONLY = { Ampersand = true, E_AccentAigu = true, Quote = true, LeftP
     Asterix = true, Colon = true, Exclamation = true }
 local KEY_UNIT, KEY_GAP, KEY_HEIGHT = 32, 4, 30
 
+-- The controller sheet (the Keyboard tab in controller mode), laid out like the approved mockup: its coordinates are
+-- the mockup's (a 728 x 334 drawing starting at -4, 16), scaled to the panel's 620 px width.
+local SHEET_K = 620 / 728
+local function sx(x) return (x + 4) * SHEET_K end
+local function sy(y) return (y - 16) * SHEET_K end
+local SHEET_GL, SHEET_GR = 146, 574          -- the two glyph columns
+-- id, side, label row y, controller keys, leader points (mockup space), part box {x, y, w, h} to glow, round part
+local SHEET = {
+    { id = "VIEW", side = "L", y = 34, keys = { "Gamepad_Special_Left" }, lead = { { 158, 34 }, { 330, 34 }, { 330, 189 } }, part = { 320, 189, 20, 12 } },
+    { id = "LB", side = "L", y = 60, keys = { "Gamepad_LeftShoulder" }, lead = { { 158, 60 }, { 302, 60 }, { 302, 126 } }, part = { 194, 126, 126, 13 } },
+    { id = "LT", side = "L", y = 86, keys = { "Gamepad_LeftTrigger", "Gamepad_LeftTriggerAxis" }, lead = { { 158, 86 }, { 250, 86 }, { 250, 96 } }, part = { 214, 96, 73, 36 } },
+    { id = "MENU", side = "R", y = 34, keys = { "Gamepad_Special_Right" }, lead = { { 562, 34 }, { 390, 34 }, { 390, 189 } }, part = { 380, 189, 20, 12 } },
+    { id = "RB", side = "R", y = 60, keys = { "Gamepad_RightShoulder" }, lead = { { 562, 60 }, { 418, 60 }, { 418, 126 } }, part = { 400, 126, 126, 13 } },
+    { id = "RT", side = "R", y = 86, keys = { "Gamepad_RightTrigger", "Gamepad_RightTriggerAxis" }, lead = { { 562, 86 }, { 470, 86 }, { 470, 96 } }, part = { 433, 96, 73, 36 } },
+    { id = "LS", side = "L", y = 148, keys = { "Gamepad_LeftThumbstick" }, fixed = "pad_move", sub = "L3", lead = { { 158, 148 }, { 262, 148 }, { 262, 166 } }, part = { 232, 166, 60, 60 }, round = true },
+    { id = "DU", side = "L", y = 211, keys = { "Gamepad_DPad_Up" }, part = { 302, 224, 12, 18 } },
+    { id = "DL", side = "L", y = 237, keys = { "Gamepad_DPad_Left" }, part = { 280, 244, 18, 12 } },
+    { id = "DR", side = "L", y = 263, keys = { "Gamepad_DPad_Right" }, part = { 314, 244, 18, 12 } },
+    { id = "DD", side = "L", y = 289, keys = { "Gamepad_DPad_Down" }, part = { 302, 258, 12, 18 } },
+    { id = "Y", side = "R", y = 151, keys = { "Gamepad_FaceButton_Top" }, part = { 444, 154, 24, 24 }, round = true },
+    { id = "B", side = "R", y = 177, keys = { "Gamepad_FaceButton_Right" }, part = { 468, 178, 24, 24 }, round = true },
+    { id = "X", side = "R", y = 203, keys = { "Gamepad_FaceButton_Left" }, part = { 420, 178, 24, 24 }, round = true },
+    { id = "A", side = "R", y = 229, keys = { "Gamepad_FaceButton_Bottom" }, part = { 444, 202, 24, 24 }, round = true },
+    { id = "RS", side = "R", y = 270, keys = { "Gamepad_RightThumbstick" }, fixed = "pad_camera", sub = "R3", lead = { { 562, 270 }, { 432, 270 } }, part = { 384, 222, 56, 56 }, round = true },
+}
+-- Shared lines: the d-pad and face-button brackets and their leaders (ids that light them).
+local SHEET_GROUPS = {
+    { ids = { DU = true, DL = true, DR = true, DD = true }, lines = { { { 158, 211 }, { 164, 211 }, { 164, 289 }, { 158, 289 } }, { { 164, 250 }, { 281, 250 } } } },
+    { ids = { Y = true, B = true, X = true, A = true }, lines = { { { 562, 151 }, { 556, 151 }, { 556, 229 }, { 562, 229 } }, { { 556, 190 }, { 492, 190 } } } },
+}
+-- Navigation follows the screen: a left and a right column, top to bottom.
+local SHEET_COLS = { { "VIEW", "LB", "LT", "LS", "DU", "DL", "DR", "DD" }, { "MENU", "RB", "RT", "Y", "B", "X", "A", "RS" } }
+local SHEET_MAX_CHARS = 21                    -- longer labels are cut with an ellipsis, never past the panel edge
+local LEAD = { 0.068, 0.060, 0.051 }          -- leader lines
+local HERE = (debug.getinfo(1, "S").source or ""):match("^@?(.*[\\/])") or ""
+local CONTROLLER_PNG = (HERE:gsub("[Ss]cripts[\\/]$", "") .. "assets\\controller.png"):gsub("/", "\\")
+local controller_texture = nil                -- loaded once, then reused
+
 -- Small helpers ------------------------------------------------------------------------------------------------------
 
 local function rgba(c, a)
@@ -194,8 +232,17 @@ function M.new(B, log, version, updater)
     end
 
     local function key_name(engine_name)
+        local glyph = engine_name and K.PAD_GLYPH[engine_name]
+        if glyph then
+            -- Controller: A, LB, RT... as printed on the pad; the d-pad and View / Menu in words.
+            local own = i18n.get(language(), "pad_" .. glyph)
+            return plain(own ~= "pad_" .. glyph and own or glyph)
+        end
         return plain(i18n.key(language(), engine_name, K.written))
     end
+
+    -- Controller buttons drawn round on the pad (face buttons, sticks, View / Menu); the others are flat keycaps.
+    local ROUND = { A = true, B = true, X = true, Y = true, L3 = true, R3 = true }   -- View / Menu: words, so flat
 
     -- Short label on a drawn key: a kb_ text when there is one, else the key's usual name.
     local function short_name(engine_name)
@@ -228,16 +275,54 @@ function M.new(B, log, version, updater)
     local fonts_listed = false
     local kb_r, kb_c = 2, 3         -- keyboard tab cursor (row, column)
     local settle = 0                -- frames to wait after a build before animating
+    local pad_mode = false          -- showing and changing controller buttons (the panel always opens on keyboard)
+    local mode_changed = false      -- the device switched: redraw
+    local b_held = nil              -- controller capture: seconds B has been held (B can be the new button)
+    local sheet_col, sheet_row = 2, 5   -- controller sheet cursor: column (1 left, 2 right), row; starts on B
 
-    local NAV = { "Up", "Down", "Left", "Right", "Tab", "Enter", "BackSpace", "Delete", "Escape", "L", "G", "N", "U" }
+    -- Panel navigation: each name is a keyboard key, and the controller button that does the same thing.
+    local NAV = { "Up", "Down", "Left", "Right", "Tab", "Enter", "BackSpace", "Delete", "Escape", "L", "G", "N", "U",
+        "TabPrev", "TabNext" }
+    -- The d-pad and the left stick both move; LB / RB change tab; A, X, B as in every console menu; View = language.
+    local PAD_OF = { Up = { "Gamepad_DPad_Up", "Gamepad_LeftStick_Up" }, Down = { "Gamepad_DPad_Down", "Gamepad_LeftStick_Down" },
+        Left = { "Gamepad_DPad_Left", "Gamepad_LeftStick_Left" }, Right = { "Gamepad_DPad_Right", "Gamepad_LeftStick_Right" },
+        Enter = { "Gamepad_FaceButton_Bottom" }, BackSpace = { "Gamepad_FaceButton_Left" },
+        Escape = { "Gamepad_FaceButton_Right" }, L = { "Gamepad_Special_Left" }, TabPrev = { "Gamepad_LeftShoulder" },
+        TabNext = { "Gamepad_RightShoulder" } }
+    local KEYBOARD_OF = { TabPrev = false, TabNext = false }   -- names with no keyboard key
     local current_kind_is_keyboard  -- defined below
+    local read_sheet_tab            -- defined with the keyboard input
 
+    -- Key arguments are made once and reused: building an FName every frame for every key was a needless cost.
+    local KEY_ARG = setmetatable({}, { __index = function(cache, name)
+        local arg = { KeyName = FName(name) }
+        cache[name] = arg
+        return arg
+    end })
     local function key_down(name)
-        return try(function() return controller:IsInputKeyDown({ KeyName = FName(name) }) end) == true
+        if not controller then
+            return false
+        end
+        local ok, down = pcall(controller.IsInputKeyDown, controller, KEY_ARG[name])
+        return ok and down == true
+    end
+
+    -- Down on the keyboard, down on the controller (any of its buttons for that name).
+    local function nav_down(name)
+        local kb = KEYBOARD_OF[name] ~= false and key_down(name)
+        local pd = false
+        for _, button in ipairs(PAD_OF[name] or {}) do
+            if key_down(button) then
+                pd = true
+                break
+            end
+        end
+        return kb, pd
     end
 
     local function pressed(name, dt)
-        local down = key_down(name)
+        local kb, pd = nav_down(name)
+        local down = kb or pd
         local hit = down and not was_down[name]
         if name == "Up" or name == "Down" or name == "Left" or name == "Right" then
             held[name] = down and ((held[name] or 0) + dt) or 0
@@ -247,12 +332,18 @@ function M.new(B, log, version, updater)
             end
         end
         was_down[name] = down
+        -- The device follows what was used: a controller button switches to controller mode, a key back.
+        if hit and (pd and not kb) ~= pad_mode then
+            pad_mode = pd and not kb
+            mode_changed = true
+        end
         return hit
     end
 
     local function remember_nav()
         for _, name in ipairs(NAV) do
-            was_down[name] = key_down(name)
+            local kb, pd = nav_down(name)
+            was_down[name] = kb or pd
             held[name] = 0
         end
     end
@@ -273,16 +364,27 @@ function M.new(B, log, version, updater)
         status, status_alpha, status_age = text, 1, keep and -1e9 or 0
     end
 
-    -- The other key entry using the same key, if any.
+    -- Same key? On the controller LT and its analog twin (LeftTriggerAxis) are the same button.
+    local function same(a, b, pad)
+        if not a or not b then
+            return false
+        end
+        if pad then
+            return (K.PAD_GLYPH[a] or a) == (K.PAD_GLYPH[b] or b)
+        end
+        return a == b
+    end
+
+    -- The other key entry using the same key (or controller button, in controller mode), if any.
     local function shared_with(entry, key)
-        key = key or B.key_of(entry.name)
+        key = key or B.key_of(entry.name, pad_mode)
         if not key or key == K.NONE then
             return nil
         end
         for _, t in ipairs(TABS) do
             if t.kind == "key" then
                 for _, other in ipairs(t.entries) do
-                    if other.name ~= entry.name and B.key_of(other.name) == key then
+                    if other.name ~= entry.name and same(B.key_of(other.name, pad_mode), key, pad_mode) then
                         return other
                     end
                 end
@@ -292,7 +394,7 @@ function M.new(B, log, version, updater)
     end
 
     -- Every key entry using `key`, with the tab it is on: { { entry, tab_index, row } ... }
-    local function users_of(key)
+    local function users_of(key, pad)
         local found = {}
         if not key or key == K.NONE then
             return found
@@ -300,7 +402,7 @@ function M.new(B, log, version, updater)
         for t_index, t in ipairs(TABS) do
             if t.kind == "key" then
                 for r, entry in ipairs(t.entries) do
-                    if B.key_of(entry.name) == key then
+                    if same(B.key_of(entry.name, pad), key, pad) then
                         found[#found + 1] = { entry = entry, tab = t_index, row = r, category = t.id }
                     end
                 end
@@ -472,9 +574,9 @@ function M.new(B, log, version, updater)
     -- A keycap: a face on a darker rim that is thicker at the bottom, like a real key seen from above.
     local function keycap(label, opts)
         opts = opts or {}
-        local face = box(opts.face or CAP_FACE, 1, 4)
+        local face = box(opts.face or CAP_FACE, 1, opts.round and math.floor((opts.height or 22) / 2) - 1 or 4)
         -- The game fonts sit low in their line: a little more room below lifts the letters to the middle.
-        face:SetPadding({ Left = opts.pad_x or 7, Top = 0, Right = opts.pad_x or 7, Bottom = 2 })
+        face:SetPadding({ Left = opts.pad_x or 7, Top = 0, Right = opts.pad_x or 7, Bottom = opts.pad_b or 2 })
         face:SetHorizontalAlignment(2)
         face:SetVerticalAlignment(2)
         local is_arrow = opts.arrow == true and ARROW[label] ~= nil
@@ -494,11 +596,13 @@ function M.new(B, log, version, updater)
             face:SetVerticalAlignment(0)
         end
         face:SetContent(inside)
-        local edge = box(CAP_EDGE, 1, 5)
+        local edge = box(CAP_EDGE, 1, opts.round and math.floor((opts.height or 22) / 2) or 5)
         edge:SetPadding({ Left = 1, Top = 1, Right = 1, Bottom = 3 })
         edge:SetContent(face)
         local size = new("SizeBox")
-        if opts.width then
+        if opts.round then
+            size:SetWidthOverride(opts.height or 22)
+        elseif opts.width then
             size:SetWidthOverride(opts.width)
         else
             size:SetMinDesiredWidth(opts.min_width or 24)
@@ -512,6 +616,18 @@ function M.new(B, log, version, updater)
         return size, { face = face, edge = edge, text = t, underline = underline }
     end
 
+    -- A fixed-width slot that centres what it holds: glyphs of different widths then share one centre line.
+    local function centred(content, width)
+        local holder = box(INK, 0)
+        holder:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
+        holder:SetHorizontalAlignment(2)
+        holder:SetVerticalAlignment(2)
+        holder:SetContent(content)
+        local size = new("SizeBox")
+        size:SetMinDesiredWidth(width)
+        size:SetContent(holder)
+        return size
+    end
     -- A mouse: a rounded outline, and inside it, set in from the edges so nothing pokes out of the rounded corners,
     -- two button pads and the wheel between them. UMG does not clip children to rounded corners, hence the margins.
     -- big = the Keyboard tab's drawing; otherwise the small one next to a key name.
@@ -567,8 +683,16 @@ function M.new(B, log, version, updater)
     local function hint(keys, label, color)
         local line = new("HorizontalBox")
         for index, key in ipairs(keys) do
-            local cap = keycap(ARROW[key] and key or key_name(key), { size = 9, height = 18, min_width = 18, pad_x = 5,
-                color = color or mix(MUTED, PAPER, 0.5), spacing = 0, arrow = ARROW[key] ~= nil })
+            local glyph = K.PAD_GLYPH[key]
+            local cap
+            if glyph then
+                -- A controller button: round for A B X Y..., an arrow keycap for the d-pad, flat for LB RB LT RT.
+                cap = keycap(glyph, { size = 9, height = 18, min_width = 18, pad_x = ROUND[glyph] and 0 or 5,
+                    color = color or mix(MUTED, PAPER, 0.5), spacing = 0, round = ROUND[glyph], arrow = ARROW[glyph] ~= nil })
+            else
+                cap = keycap(ARROW[key] and key or key_name(key), { size = 9, height = 18, min_width = 18, pad_x = 5,
+                    color = color or mix(MUTED, PAPER, 0.5), spacing = 0, arrow = ARROW[key] ~= nil })
+            end
             pad(line:AddChildToHorizontalBox(cap), index == 1 and 0 or 3, 0, 0, 0):SetVerticalAlignment(2)
         end
         local words = text("key", 10, color or FAINT, 10)
@@ -586,6 +710,24 @@ function M.new(B, log, version, updater)
         local title = text("brand", 17, PAPER, 300)
         title:SetText(FText("INKBIND"))
         fill(head:AddChildToHorizontalBox(title)):SetVerticalAlignment(2)
+        -- Keyboard · Controller: which device the panel shows; it follows the last device used.
+        ui.devices = {}
+        for index, id in ipairs({ "device_keyboard", "device_pad" }) do
+            if index == 2 then
+                local dot = text("key", 10, FAINT)
+                dot:SetText(FText("·"))
+                pad(head:AddChildToHorizontalBox(dot), 7, 0, 7, 0):SetVerticalAlignment(2)
+            end
+            local column = new("VerticalBox")
+            local label = text("key", 10, FAINT, 40)
+            label:SetText(FText(L(id)))
+            column:AddChildToVerticalBox(label)
+            local underline = box(SEAL, 0, 1)
+            pad(column:AddChildToVerticalBox(sized(underline, nil, 1)), 0, 4, 0, 0)
+            head:AddChildToHorizontalBox(column):SetVerticalAlignment(2)
+            ui.devices[index] = { label = label, underline = underline, pad = index == 2, v = 0, drawn = -1 }
+        end
+        pad(head:AddChildToHorizontalBox(new("Spacer")), 0, 0, 22, 0)
         for index, code in ipairs(i18n.ORDER) do
             local column = new("VerticalBox")
             local label = text("brand", 10, FAINT, 140)
@@ -644,6 +786,16 @@ function M.new(B, log, version, updater)
             area:AddChildToHorizontalBox(mouse_text):SetVerticalAlignment(2)
             local cap, cap_parts = keycap(" ", { min_width = 28 })
             area:AddChildToHorizontalBox(cap):SetVerticalAlignment(2)
+            -- Controller mode: a round button (A B X Y, sticks, View / Menu) or a flat one (bumpers, triggers, d-pad).
+            local round_cap, pad_round_parts = keycap(" ", { round = true, pad_x = 0, size = 10, spacing = 0 })
+            local pad_round = centred(round_cap, 46)
+            area:AddChildToHorizontalBox(pad_round):SetVerticalAlignment(2)
+            local flat_cap, pad_flat_parts = keycap(" ", { min_width = 34, pad_x = 5, size = 10, spacing = 0 })
+            local pad_flat = centred(flat_cap, 46)
+            area:AddChildToHorizontalBox(pad_flat):SetVerticalAlignment(2)
+            local arrow_cap, pad_arrow_parts = keycap("Up", { min_width = 30, size = 11, spacing = 0, arrow = true })
+            local pad_arrow = centred(arrow_cap, 46)
+            area:AddChildToHorizontalBox(pad_arrow):SetVerticalAlignment(2)
             local slot_rim = box(LINE, 1, 5)
             slot_rim:SetPadding({ Left = 1, Top = 1, Right = 1, Bottom = 1 })
             local slot_inner = box(INK, 1, 4)
@@ -664,6 +816,11 @@ function M.new(B, log, version, updater)
             pad(actions:AddChildToHorizontalBox(hint({ "BackSpace" }, L("ask_keep"))), 18, 0, 0, 0)
             pad(actions:AddChildToHorizontalBox(hint({ "Escape" }, L("ask_cancel"))), 18, 0, 0, 0)
             pad(ask:AddChildToVerticalBox(actions), 16, 7, 0, 3)
+            local actions_pad = new("HorizontalBox")
+            actions_pad:AddChildToHorizontalBox(hint({ "Gamepad_FaceButton_Bottom" }, L("ask_swap"), PAPER))
+            pad(actions_pad:AddChildToHorizontalBox(hint({ "Gamepad_FaceButton_Left" }, L("ask_keep"))), 18, 0, 0, 0)
+            pad(actions_pad:AddChildToHorizontalBox(hint({ "Gamepad_FaceButton_Right" }, L("ask_cancel"))), 18, 0, 0, 0)
+            pad(ask:AddChildToVerticalBox(actions_pad), 16, 7, 0, 3)
             column:AddChildToVerticalBox(ask)
 
             -- The 5 s timer under the row: a vermilion line that empties.
@@ -677,6 +834,9 @@ function M.new(B, log, version, updater)
             pad(list:AddChildToVerticalBox(bg), 0, 0, 0, 2)
             ui.rows[i] = { bg = bg, bar = bar, label = label, area = area, mouse = mouse, mouse_parts = mouse_parts,
                 mouse_text = mouse_text, cap = cap, cap_parts = cap_parts, slot = slot, slot_rim = slot_rim,
+                slot_text = slot_text, actions = actions, actions_pad = actions_pad,
+                pad_round = pad_round, pad_round_parts = pad_round_parts, pad_flat = pad_flat,
+                pad_flat_parts = pad_flat_parts, pad_arrow = pad_arrow, pad_arrow_parts = pad_arrow_parts,
                 ask = ask, ask_text = ask_text, timer = timer, fill_slot = fill_slot, rest_slot = rest_slot,
                 v = (i == selected) and 1 or 0, drawn = -1, pop = 1, flash = 0 }
         end
@@ -762,6 +922,158 @@ function M.new(B, log, version, updater)
         kb_c = math.min(kb_c, #ui.kb_rows[kb_r])
     end
 
+    -- Controller sheet ------------------------------------------------------------------------------------------------
+    -- The controller outline is a picture (UMG draws no curves): assets\controller.png, made from the mockup, loaded
+    -- once with ImportFileAsTexture2D. Leaders, dots, glyphs, texts and highlights are real widgets on a canvas.
+
+    local function load_controller_texture()
+        if controller_texture and is_valid(controller_texture) then
+            return controller_texture
+        end
+        controller_texture = try(function()
+            return StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary")
+                :ImportFileAsTexture2D(FindFirstOf("GameInstance"), CONTROLLER_PNG)
+        end)
+        if not is_valid(controller_texture) then
+            controller_texture = nil
+            log("The controller picture could not be loaded (" .. CONTROLLER_PNG .. "); the sheet shows without it.")
+        end
+        return controller_texture
+    end
+
+    -- A controller button glyph: round, flat or arrow, like in the rows.
+    local function pad_glyph(engine, size)
+        local glyph = K.PAD_GLYPH[engine] or "?"
+        local h = size or 16
+        local tone = mix(MUTED, PAPER, 0.6)
+        local face_button = glyph == "A" or glyph == "B" or glyph == "X" or glyph == "Y"
+        if face_button then
+            return keycap(glyph, { round = true, height = h, pad_x = 0, pad_b = 1, size = 8, spacing = 0, color = tone })
+        elseif ARROW[glyph] then
+            return keycap(glyph, { arrow = true, height = h, min_width = 20, pad_x = 3, pad_b = 1, size = 9, spacing = 0, color = tone })
+        end
+        return keycap(glyph, { height = h, min_width = 22, pad_x = 4, pad_b = 1, size = 8, spacing = 0, color = tone })
+    end
+
+    local function build_sheet(main)
+        local holder = new("SizeBox")
+        local column = new("VerticalBox")
+        holder:SetContent(column)
+        ui.sheet = holder
+        ui.sheet_items = {}
+        local canvas = new("CanvasPanel")
+        pad(column:AddChildToVerticalBox(sized(canvas, MAIN_WIDTH, math.floor(334 * SHEET_K))), 0, 4, 0, 0)
+
+        local function place(w, x, y, width, height, ax, ay)
+            local slot = canvas:AddChildToCanvas(w)
+            slot:SetPosition({ X = x, Y = y })
+            if width then
+                slot:SetSize({ X = width, Y = height })
+            else
+                slot:SetAutoSize(true)
+            end
+            if ax then
+                slot:SetAlignment({ X = ax, Y = ay })
+            end
+            return slot
+        end
+        -- A leader: straight segments between mockup points (1 px boxes), returned so they can light up.
+        local function polyline(points)
+            local segs = {}
+            for i = 1, #points - 1 do
+                local a, b = points[i], points[i + 1]
+                local x1, y1, x2, y2 = sx(a[1]), sy(a[2]), sx(b[1]), sy(b[2])
+                local line = box(LEAD, 1)
+                if math.abs(y1 - y2) < 0.5 then
+                    place(line, math.min(x1, x2), y1 - 0.5, math.abs(x2 - x1) + 1, 1)
+                else
+                    place(line, x1 - 0.5, math.min(y1, y2), 1, math.abs(y2 - y1) + 1)
+                end
+                segs[#segs + 1] = line
+            end
+            return segs
+        end
+        local function dot(point)
+            local d = box(SEAL, 1, 4)
+            place(d, sx(point[1]) - 3.5, sy(point[2]) - 3.5, 7, 7)
+            return d
+        end
+
+        -- 1. The controller picture, then the glow of each part (hidden until its button is chosen).
+        local texture = load_controller_texture()
+        if texture then
+            local image = new("Image")
+            pcall(function() image:SetBrushFromTexture(texture, false) end)
+            place(image, sx(160), sy(88), 400 * SHEET_K, 252 * SHEET_K)
+        end
+        for _, item in ipairs(SHEET) do
+            ui.sheet_items[item.id] = { def = item }
+        end
+        -- 2. Leaders and dots.
+        for _, group in ipairs(SHEET_GROUPS) do
+            group.built = {}
+            for _, line in ipairs(group.lines) do
+                for _, seg in ipairs(polyline(line)) do
+                    group.built[#group.built + 1] = seg
+                end
+            end
+            group.dot = dot(group.lines[2][2])
+        end
+        for _, item in ipairs(SHEET) do
+            local it = ui.sheet_items[item.id]
+            if item.lead then
+                it.segs = polyline(item.lead)
+                it.dot = dot(item.lead[#item.lead])
+            end
+        end
+        -- 3. Labels: the chosen one gets the selected-row background, then glyph, text, sub-text.
+        for _, item in ipairs(SHEET) do
+            local it = ui.sheet_items[item.id]
+            local left = item.side == "L"
+            local gx = left and SHEET_GL or SHEET_GR
+            local y = sy(item.y)
+            local tall = item.sub and 30 or 20
+            local bg = box(ROW, 0, 5)
+            local bar = box(SEAL, 0, 1)
+            if left then
+                local right_edge = sx(gx) + 17 + 6
+                place(bg, sx(0), y - 10, right_edge - sx(0), tall)
+                place(bar, sx(0) + 4, y - 6, 2, 12)
+            else
+                local left_edge = sx(gx) - 17 - 10
+                place(bg, left_edge, y - 10, sx(720) - left_edge, tall)
+                place(bar, left_edge + 4, y - 6, 2, 12)
+            end
+            -- Every glyph sits in the same 34 px slot centred on the column; the text starts 6 px past the slot,
+            -- whatever the glyph's width (View and Menu are wider than A).
+            local glyph, parts = pad_glyph(item.keys[1], 16)
+            place(centred(glyph, 34), sx(gx), y, nil, nil, 0.5, 0.5)
+            local words = text("body", 10.5, MUTED)
+            local subtext = text("body", 8.5, FAINT)
+            local gap = 17 + 6
+            if left then
+                place(words, sx(gx) - gap, y, nil, nil, 1, 0.5)
+                place(subtext, sx(gx) - gap, y + 13 * SHEET_K, nil, nil, 1, 0.5)
+            else
+                place(words, sx(gx) + gap, y, nil, nil, 0, 0.5)
+                place(subtext, sx(gx) + gap, y + 13 * SHEET_K, nil, nil, 0, 0.5)
+            end
+            it.bg, it.bar, it.words, it.subtext, it.glyph_text, it.glyph_edge = bg, bar, words, subtext, parts.text, parts.edge
+        end
+
+        -- 4. Legend.
+        local legend = new("HorizontalBox")
+        for index, id in ipairs({ "tab_movement", "tab_combat", "tab_exploration" }) do
+            pad(legend:AddChildToHorizontalBox(sized(box(CATEGORY[id], 1, 3), 6, 6)), index == 1 and 0 or 18, 0, 7, 0)
+                :SetVerticalAlignment(2)
+            local words = text("key", 10, FAINT, 10)
+            words:SetText(FText(L(id)))
+            legend:AddChildToHorizontalBox(words):SetVerticalAlignment(2)
+        end
+        pad(column:AddChildToVerticalBox(legend), 0, 6, 0, 0)
+        pad(main:AddChildToVerticalBox(holder), 0, 12, 0, 0)
+    end
+
     -- Footer and credits ----------------------------------------------------------------------------------------------
 
     local function build_footer(main)
@@ -831,7 +1143,7 @@ function M.new(B, log, version, updater)
         local cards = new("HorizontalBox")
         tree.RootWidget = cards
 
-        local panel = box(INK, 0.94, 12)
+        local panel = box(INK, 0.97, 12)
         panel:SetPadding({ Left = 30, Top = 26, Right = 28, Bottom = 22 })
         cards:AddChildToHorizontalBox(sized(panel, MAIN_WIDTH + 58)):SetVerticalAlignment(1)
         local main = new("VerticalBox")
@@ -840,9 +1152,10 @@ function M.new(B, log, version, updater)
         build_tabs(main)
         build_rows(main)
         build_keyboard(main)
+        build_sheet(main)
         build_footer(main)
 
-        local card = box(INK, 0.94, 12)
+        local card = box(INK, 0.97, 12)
         card:SetPadding({ Left = 22, Top = 26, Right = 22, Bottom = 22 })
         local credits = new("VerticalBox")
         card:SetContent(credits)
@@ -874,25 +1187,62 @@ function M.new(B, log, version, updater)
         keyboard = { { { "Up", "Down", "Left", "Right" }, "h_browse" }, { { "Enter" }, "h_goto" }, { { "Tab" }, "h_tab" },
             { { "Escape" }, "h_close" } },
     }
+    -- The same help with controller buttons.
+    local P = { up = "Gamepad_DPad_Up", down = "Gamepad_DPad_Down", lb = "Gamepad_LeftShoulder",
+        rb = "Gamepad_RightShoulder", a = "Gamepad_FaceButton_Bottom", b = "Gamepad_FaceButton_Right",
+        x = "Gamepad_FaceButton_Left", y = "Gamepad_FaceButton_Top", view = "Gamepad_Special_Left" }
+    local HELP_PAD = {
+        normal = { { { P.up, P.down }, "h_choose" }, { { P.lb, P.rb }, "h_tab" }, { { P.a }, "h_change" },
+            { { P.x }, "h_default" }, { { P.view }, "h_language" }, { { P.b }, "h_close" } },
+        capture = { { {}, "h_press_pad" }, { { P.b }, "h_hold_cancel" } },
+        conflict = { { { P.a }, "h_swap" }, { { P.x }, "h_keep" }, { { P.b }, "h_cancel" } },
+        layouts = { { { P.up, P.down }, "h_choose" }, { { P.lb, P.rb }, "h_tab" }, { { P.a }, "h_apply" },
+            { { P.view }, "h_language" }, { { P.b }, "h_close" } },
+        keyboard = { { { P.up, P.down }, "h_browse_pad" }, { { P.a }, "h_goto" }, { { P.lb, P.rb }, "h_tab" },
+            { { P.b }, "h_close" } },
+    }
 
     local function set_help(mode)
-        if ui.help_mode == mode then
+        local id = (pad_mode and "pad:" or "kb:") .. mode
+        if ui.help_mode == id then
             return
         end
-        ui.help_mode = mode
+        ui.help_mode = id
         pcall(function() ui.help:ClearChildren() end)
-        for _, item in ipairs(HELP[mode]) do
+        for _, item in ipairs((pad_mode and HELP_PAD or HELP)[mode]) do
             ui.help:AddChildToWrapBox(hint(item[1], L(item[2])))
         end
     end
 
+    -- The key area of a row shows one of: a keycap, a mouse + name, a controller button (round / flat / arrow).
+    local function show_only(row, which)
+        if row.shown_part ~= which then
+            for _, part in ipairs({ "mouse", "mouse_text", "cap", "slot", "pad_round", "pad_flat", "pad_arrow" }) do
+                show(row[part], part == which or (which == "mouse" and part == "mouse_text"))
+            end
+            row.shown_part = which
+        end
+        row.key_stamp = nil              -- new text: paint it again next frame
+    end
+
     local function fill_key_area(row, key)
+        if pad_mode then
+            local glyph = key and K.PAD_GLYPH[key]
+            if glyph and ROUND[glyph] then
+                show_only(row, "pad_round")
+                row.pad_round_parts.text:SetText(FText(glyph))
+            elseif glyph and ARROW[glyph] then
+                show_only(row, "pad_arrow")
+                row.pad_arrow_parts.text:SetText(FText(ARROW[glyph]))
+            else
+                show_only(row, "pad_flat")
+                row.pad_flat_parts.text:SetText(FText(glyph or "—"))
+            end
+            return
+        end
         local kind = MOUSE_KIND[key or ""]
         local mouse = kind and kind ~= "side"
-        show(row.mouse, mouse)
-        show(row.mouse_text, mouse)
-        show(row.cap, not mouse)
-        show(row.slot, false)
+        show_only(row, mouse and "mouse" or "cap")
         if mouse then
             row.mouse_text:SetText(FText(key_name(key)))
             paint_mouse(row.mouse_parts, kind, PAPER)
@@ -906,7 +1256,7 @@ function M.new(B, log, version, updater)
         for i, row in ipairs(ui.rows) do
             local entry = list[i]
             row.entry = entry
-            row.shared, row.active, row.other = false, false, false
+            row.shared, row.active, row.other, row.no_pad = false, false, false, false
             show(row.ask, false)
             show(row.timer, false)
             if entry then
@@ -914,24 +1264,35 @@ function M.new(B, log, version, updater)
                 row.label:SetText(FText(L(entry.name)))
                 if entry.kind == "layout" then
                     row.active = layout_active(entry)
-                    show(row.mouse, false)
-                    show(row.mouse_text, false)
-                    show(row.cap, true)
-                    show(row.slot, false)
+                    show_only(row, "cap")
                     row.cap_parts.text:SetText(FText(L(row.active and "active" or "apply")))
                 elseif capturing and entry.name == capturing.name then
-                    show(row.mouse, false)
-                    show(row.mouse_text, false)
-                    show(row.cap, false)
-                    show(row.slot, true)
+                    show_only(row, "slot")
+                    row.slot_text:SetText(FText(L(pad_mode and "press_button" or "press_key")))
                     show(row.timer, true)
                 elseif pending and entry.name == pending.entry.name then
                     fill_key_area(row, pending.key)
                     show(row.ask, true)
+                    show(row.actions, not pad_mode)
+                    show(row.actions_pad, pad_mode)
                     row.ask_text:SetText(FText(L("conflict", key_name(pending.key), L(pending.other.name))))
                 else
-                    fill_key_area(row, B.key_of(entry.name))
-                    row.shared = shared_with(entry) ~= nil
+                    row.no_pad = pad_mode and not B.has_pad(entry.name)
+                    if row.no_pad then
+                        -- Not changeable on the controller: show what does it in the game, greyed.
+                        local fixed = (entry.name:find("^move_") or entry.name == "walk") and "L"
+                            or (entry.name:find("^lock_target") and "R") or "Menu"
+                        if fixed == "Menu" then
+                            show_only(row, "pad_flat")
+                            row.pad_flat_parts.text:SetText(FText(key_name("Gamepad_Special_Right")))
+                        else
+                            show_only(row, "pad_round")
+                            row.pad_round_parts.text:SetText(FText(fixed))
+                        end
+                    else
+                        fill_key_area(row, B.key_of(entry.name, pad_mode))
+                    end
+                    row.shared = not row.no_pad and shared_with(entry) ~= nil
                     row.other = pending ~= nil and pending.other.name == entry.name
                 end
                 if pops[entry.name] then
@@ -944,7 +1305,6 @@ function M.new(B, log, version, updater)
             end
         end
     end
-
     local function fill_keyboard()
         local hot = ui.kb_rows[kb_r] and ui.kb_rows[kb_r][kb_c]
         for _, row in ipairs(ui.kb_rows) do
@@ -1010,6 +1370,83 @@ function M.new(B, log, version, updater)
         end
     end
 
+    -- The controller sheet: what each button does right now (read from the game's profile), highlighted one lit.
+    -- A short action name for the sheet (an "s_" text when there is one), and a label cut to fit its column.
+    local function short_action(name)
+        local own = i18n.get(language(), "s_" .. name)
+        return plain(own ~= "s_" .. name and own or L(name))
+    end
+    local function fit(label)
+        local ok, count = pcall(utf8.len, label)
+        if ok and count and count > SHEET_MAX_CHARS then
+            return label:sub(1, utf8.offset(label, SHEET_MAX_CHARS) - 1) .. "…"
+        end
+        return label
+    end
+
+    local function fill_sheet()
+        local hot_id = SHEET_COLS[sheet_col][sheet_row]
+        local function lit(widgets, on, color)
+            for _, w in ipairs(widgets or {}) do
+                w:SetBrushColor(rgba(on and PAPER or (color or LEAD)))
+            end
+        end
+        for _, item in ipairs(SHEET) do
+            local it = ui.sheet_items[item.id]
+            -- Everyone using this button (LT counts its analog twin too), once each.
+            local users, seen = {}, {}
+            for _, key in ipairs(item.keys) do
+                for _, user in ipairs(users_of(key, true)) do
+                    if not seen[user.entry.name] then
+                        seen[user.entry.name] = true
+                        users[#users + 1] = user
+                    end
+                end
+            end
+            it.users = users
+            -- At most two names, then "+N".
+            local names = {}
+            for index, user in ipairs(users) do
+                if index <= 2 then
+                    names[#names + 1] = short_action(user.entry.name)
+                end
+            end
+            local joined = #names > 0 and fit(table.concat(names, " · ") .. (#users > 2 and (" +" .. (#users - 2)) or "")) or nil
+            if item.fixed then
+                it.words:SetText(FText(L(item.fixed)))
+                it.subtext:SetText(FText(item.sub .. " · " .. (joined or L("pad_free"))))
+            else
+                it.words:SetText(FText(joined or L("pad_free")))
+                it.subtext:SetText(FText(" "))
+            end
+            local hot = item.id == hot_id
+            local color = #users > 1 and AMBER or (users[1] and CATEGORY[users[1].category]) or FAINT
+            it.color = color
+            paint(it.words, hot and PAPER or (#users > 1 and AMBER or (users[1] and MUTED or FAINT)))
+            paint(it.glyph_text, hot and PAPER or mix(MUTED, PAPER, 0.6))
+            it.bg:SetBrushColor(rgba(ROW, hot and 0.9 or 0))
+            it.bar:SetBrushColor(rgba(SEAL, hot and 1 or 0))
+            it.glyph_edge:SetBrushColor(rgba(hot and SEAL or CAP_EDGE, 1))
+            lit(it.segs, hot)
+            if it.dot then
+                it.dot:SetBrushColor(rgba(hot and PAPER or color))
+            end
+        end
+        for _, group in ipairs(SHEET_GROUPS) do
+            local hot = group.ids[hot_id] == true
+            lit(group.built, hot)
+            -- The group's dot takes the colour of its first button that does something.
+            local color = FAINT
+            for _, item in ipairs(SHEET) do
+                if group.ids[item.id] and ui.sheet_items[item.id].users[1] then
+                    color = ui.sheet_items[item.id].color
+                    break
+                end
+            end
+            group.dot:SetBrushColor(rgba(hot and PAPER or color))
+        end
+    end
+
     -- The update line at the bottom of the credits column.
     local function update_line()
         local state = updater and updater.state or "off"
@@ -1035,8 +1472,13 @@ function M.new(B, log, version, updater)
     local function fill_all()
         local kind = current_tab().kind
         show(ui.list, kind ~= "keyboard")
-        show(ui.kb, kind == "keyboard")
-        if kind == "keyboard" then
+        show(ui.kb, kind == "keyboard" and not pad_mode)
+        show(ui.sheet, kind == "keyboard" and pad_mode)
+        -- The last tab is the keyboard drawing, or the controller sheet in controller mode.
+        ui.tabs[#TABS].label:SetText(FText(L(pad_mode and "tab_controller" or "tab_keyboard")))
+        if kind == "keyboard" and pad_mode then
+            fill_sheet()
+        elseif kind == "keyboard" then
             fill_keyboard()
         else
             fill_list()
@@ -1070,6 +1512,8 @@ function M.new(B, log, version, updater)
     local function report(problem, entry)
         if problem == "no_unbind" then
             set_status(L("no_unbind", L(entry.name)))
+        elseif problem == "no_pad" then
+            set_status(L("no_pad", L(entry.name)))
         else
             set_status(tostring(problem))
         end
@@ -1077,14 +1521,14 @@ function M.new(B, log, version, updater)
 
     -- Runs act() (a change through bindings.lua) and says what happened.
     local function change(entry, act)
-        local before = key_name(B.key_of(entry.name))
+        local before = key_name(B.key_of(entry.name, pad_mode))
         local problem = act()
         if problem then
             report(problem, entry)
             return
         end
         pops[entry.name] = true
-        local line = L(entry.name) .. "   " .. before .. "  →  " .. key_name(B.key_of(entry.name))
+        local line = L(entry.name) .. "   " .. before .. "  →  " .. key_name(B.key_of(entry.name, pad_mode))
         local other = shared_with(entry)
         if other then
             line = line .. "   ·   " .. L("also", L(other.name))
@@ -1094,7 +1538,7 @@ function M.new(B, log, version, updater)
 
     -- A key was pressed for `entry`: set it, or ask first when another entry already uses it.
     local function chosen(entry, key)
-        if key == B.key_of(entry.name) then
+        if same(key, B.key_of(entry.name, pad_mode), pad_mode) then
             set_status(L("nothing"))
             return
         end
@@ -1104,21 +1548,21 @@ function M.new(B, log, version, updater)
             set_status("")                -- the question shows inside the row
             return
         end
-        change(entry, function() return B.set(entry.name, key) end)
+        change(entry, function() return B.set(entry.name, key, pad_mode) end)
     end
 
     local function swap()
         local p = pending
         pending = nil
-        local mine = B.key_of(p.entry.name)
-        local problem = B.set(p.entry.name, p.key)
+        local mine = B.key_of(p.entry.name, pad_mode)
+        local problem = B.set(p.entry.name, p.key, pad_mode)
         if problem then
             report(problem, p.entry)
             return
         end
         if mine and mine ~= K.NONE then
-            problem = B.set(p.other.name, mine)
-        elseif not B.is_action(p.other.name) then
+            problem = B.set(p.other.name, mine, pad_mode)
+        elseif not pad_mode and not B.is_action(p.other.name) then
             problem = B.set(p.other.name, K.NONE)
         end
         if problem then
@@ -1132,7 +1576,7 @@ function M.new(B, log, version, updater)
     local function keep_both()
         local p = pending
         pending = nil
-        change(p.entry, function() return B.set(p.entry.name, p.key) end)
+        change(p.entry, function() return B.set(p.entry.name, p.key, pad_mode) end)
     end
 
     local function open_link(index)
@@ -1194,9 +1638,23 @@ function M.new(B, log, version, updater)
                 else
                     key_color = { mix(MUTED, PAPER, 0.45 + 0.55 * row.v), 1 }
                 end
+                if key_color and row.no_pad then
+                    key_color = { FAINT, 1 }                -- controller mode: no button to change here
+                end
+                -- Paint only the part that shows, and only when its colour changed: this runs every frame for every
+                -- row, and repainting four hidden variants each time was the panel's main cost.
                 if key_color then
-                    paint(row.cap_parts.text, key_color[1], key_color[2])
-                    paint(row.mouse_text, key_color[1], key_color[2])
+                    local c, a = key_color[1], key_color[2]
+                    local stamp = string.format("%.3f %.3f %.3f %.2f %s", c[1], c[2], c[3], a, row.shown_part or "")
+                    if stamp ~= row.key_stamp then
+                        row.key_stamp = stamp
+                        local part = row.shown_part
+                        if part == "mouse" then
+                            paint(row.mouse_text, c, a)
+                        elseif part and row[part .. "_parts"] then
+                            paint(row[part .. "_parts"].text, c, a)
+                        end
+                    end
                 end
             end
         end
@@ -1239,7 +1697,7 @@ function M.new(B, log, version, updater)
 
         switch_t = math.min(1, switch_t + dt / 0.2)
         local s = ease(switch_t)
-        local content = current_tab().kind == "keyboard" and ui.kb or ui.list
+        local content = current_tab().kind == "keyboard" and (pad_mode and ui.sheet or ui.kb) or ui.list
         content:SetRenderOpacity(s)
         content:SetRenderTranslation({ X = (1 - s) * 14 * switch_dir, Y = 0 })
 
@@ -1249,6 +1707,15 @@ function M.new(B, log, version, updater)
                 t.drawn = t.v
                 paint(t.label, mix(MUTED, PAPER, t.v))
                 t.underline:SetBrushColor(rgba(SEAL, t.v))
+            end
+        end
+
+        for _, item in ipairs(ui.devices) do
+            item.v = item.v + (((item.pad == pad_mode) and 1 or 0) - item.v) * k
+            if math.abs(item.v - item.drawn) > 0.003 then
+                item.drawn = item.v
+                paint(item.label, mix(FAINT, PAPER, item.v))
+                item.underline:SetBrushColor(rgba(SEAL, item.v))
             end
         end
 
@@ -1272,7 +1739,9 @@ function M.new(B, log, version, updater)
         end
 
         if current_tab().kind == "keyboard" then
-            animate_keyboard(k)
+            if not pad_mode then
+                animate_keyboard(k)
+            end
         else
             animate_rows(dt, k)
         end
@@ -1343,6 +1812,9 @@ function M.new(B, log, version, updater)
             controller, pawn = nil, nil
             return
         end
+        -- Keyboard unless it was opened with the controller (L3 + R3).
+        pad_mode, mode_changed = self.via_pad == true, false
+        self.via_pad = false
         B.sync()
         local ok, problem = pcall(build)
         if not ok then
@@ -1407,10 +1879,58 @@ function M.new(B, log, version, updater)
         render()
     end
 
+    local function finish_capture(name)
+        local entry = capturing
+        capturing = nil
+        self.capturing = false
+        b_held = nil
+        chosen(entry, name)
+        remember_nav()
+        render()
+    end
+
+    -- Controller capture: any button is the new one. B too, so B only cancels when held.
+    local function read_pad_capture(dt)
+        local b = "Gamepad_FaceButton_Right"
+        if b_held then
+            if key_down(b) then
+                b_held = b_held + dt
+                if b_held >= 0.8 then
+                    b_held = nil
+                    stop_capture(L("nothing"))
+                end
+            else
+                finish_capture(b)            -- a short press: B is the new button
+            end
+            return
+        end
+        if key_down("Escape") then
+            stop_capture(L("nothing"))
+            return
+        end
+        for _, name in ipairs(K.PAD_LISTEN) do
+            local down = key_down(name)
+            if not down then
+                ignore[name] = nil
+            elseif not ignore[name] then
+                if name == b then
+                    b_held = 0
+                else
+                    finish_capture(name)
+                end
+                return
+            end
+        end
+    end
+
     local function read_capture(dt)
         capture_left = capture_left - dt
-        if capture_left <= 0 then
+        if capture_left <= 0 and not b_held then
             stop_capture(L("timeout"))
+            return
+        end
+        if pad_mode then
+            read_pad_capture(dt)
             return
         end
         for _, name in ipairs(K.LISTEN) do
@@ -1499,6 +2019,50 @@ function M.new(B, log, version, updater)
         return moved
     end
 
+    -- Controller sheet (the Keyboard tab in controller mode): Up / Down go through the buttons, A jumps to the action.
+    read_sheet_tab = function(dt)
+        local moved = false
+        local column = SHEET_COLS[sheet_col]
+        if pressed("Up", dt) then
+            sheet_row = (sheet_row - 2) % #column + 1
+            moved = true
+        end
+        if pressed("Down", dt) then
+            sheet_row = sheet_row % #column + 1
+            moved = true
+        end
+        -- Left / Right: the other column; past the outer edge, the next tab (like the keyboard drawing).
+        if pressed("Left", dt) then
+            if sheet_col == 2 then
+                sheet_col, moved = 1, true
+            else
+                go_tab(-1)
+                return true
+            end
+        end
+        if pressed("Right", dt) then
+            if sheet_col == 1 then
+                sheet_col, moved = 2, true
+            else
+                go_tab(1)
+                return true
+            end
+        end
+        sheet_row = math.min(sheet_row, #SHEET_COLS[sheet_col])
+        if pressed("Enter", dt) then
+            local item = ui.sheet_items and ui.sheet_items[SHEET_COLS[sheet_col][sheet_row]]
+            local users = item and item.users or {}
+            if users[1] then
+                tab_index, selected = users[1].tab, users[1].row
+                switch_t, switch_dir = 0, -1
+            else
+                set_status(L("pad_free"))
+            end
+            return true
+        end
+        return moved
+    end
+
     local function read_keys(dt)
         if capturing then
             read_capture(dt)
@@ -1511,7 +2075,9 @@ function M.new(B, log, version, updater)
 
         local redraw = false
         local kind = current_tab().kind
-        if kind == "keyboard" then
+        if kind == "keyboard" and pad_mode then
+            redraw = read_sheet_tab(dt)
+        elseif kind == "keyboard" then
             redraw = read_keyboard_tab(dt)
         else
             local list = entries()
@@ -1538,25 +2104,28 @@ function M.new(B, log, version, updater)
                     else
                         set_status(L("layout_done", L(entry.name)))
                     end
+                elseif pad_mode and not B.has_pad(entry.name) then
+                    set_status(L("no_pad", L(entry.name)))
                 else
                     capturing = entry
                     capture_left = CAPTURE_SECONDS
                     self.capturing = true
+                    b_held = nil
                     ignore = {}
-                    for _, name in ipairs(K.LISTEN) do
+                    for _, name in ipairs(pad_mode and K.PAD_LISTEN or K.LISTEN) do
                         if key_down(name) then
-                            ignore[name] = true
+                            ignore[name] = true      -- the key that started the wait does not count
                         end
                     end
-                    set_status(L("waiting", L(entry.name)), true)
+                    set_status(L(pad_mode and "waiting_pad" or "waiting", L(entry.name)), true)
                 end
                 redraw = true
             end
             if not redraw and entry and entry.kind == "key" and pressed("BackSpace", dt) then
-                change(entry, function() return B.reset(entry.name) end)
+                change(entry, function() return B.reset(entry.name, pad_mode) end)
                 redraw = true
             end
-            if not redraw and entry and entry.kind == "key" and pressed("Delete", dt) then
+            if not redraw and entry and entry.kind == "key" and not pad_mode and pressed("Delete", dt) then
                 if not B.is_action(entry.name) then
                     change(entry, function() return B.set(entry.name, K.NONE) end)
                 else
@@ -1565,8 +2134,16 @@ function M.new(B, log, version, updater)
                 redraw = true
             end
         end
-        if pressed("Tab", dt) then
+        if pressed("Tab", dt) or pressed("TabNext", dt) then
             go_tab(1)
+            redraw = true
+        end
+        if pressed("TabPrev", dt) then
+            go_tab(-1)
+            redraw = true
+        end
+        if mode_changed then
+            mode_changed = false
             redraw = true
         end
         if pressed("G", dt) then
@@ -1640,6 +2217,46 @@ function M.new(B, log, version, updater)
 
     function self.redraw()
         render()
+    end
+
+    -- L3 + R3 (both sticks pressed together) opens and closes the panel with the controller. Called every frame.
+    -- Light on purpose (it runs during play): about 20 checks a second, the player controller looked up again only
+    -- when the one kept is gone, and the two key arguments made once.
+    local combo_pc, combo_wait, combo_was, combo_find = nil, 0, false, 0
+    local L3_ARG, R3_ARG = nil, nil
+    function self.poll_pad_combo(dt)
+        combo_wait = combo_wait - dt
+        if combo_wait > 0 or self.capturing then
+            return
+        end
+        combo_wait = 0.05
+        if not is_valid(combo_pc) then
+            combo_find = combo_find - 0.05
+            if combo_find > 0 then
+                return
+            end
+            combo_find = 2                  -- not in play yet: look again in 2 s, not every frame
+            combo_pc = try(function() return FindFirstOf("PlayerController") end)
+            if not is_valid(combo_pc) then
+                return
+            end
+        end
+        L3_ARG = L3_ARG or { KeyName = FName("Gamepad_LeftThumbstick") }
+        R3_ARG = R3_ARG or { KeyName = FName("Gamepad_RightThumbstick") }
+        local function down(arg)
+            local ok, d = pcall(combo_pc.IsInputKeyDown, combo_pc, arg)
+            return ok and d == true
+        end
+        local both = down(L3_ARG) and down(R3_ARG)
+        if both and not combo_was then
+            if self.open and not closing then
+                close()
+            else
+                self.via_pad = true
+                open()
+            end
+        end
+        combo_was = both
     end
 
     return self
