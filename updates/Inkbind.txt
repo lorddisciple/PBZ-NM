@@ -1,5 +1,5 @@
 mod=Inkbind
-version=1.3.0
-url=https://github.com/lorddisciple/PBZ-NM/releases/download/Inkbind-v1.3.0/Inkbind-1.3.0.zip
-sha256=6cca9227a9b6dc2ef9878f320442a090fde0fceeffdcddef298c3676c611e5db
-files=README.txt,Scripts/bindings.lua,Scripts/i18n.lua,Scripts/keynames.lua,Scripts/layouts.lua,Scripts/main.lua,Scripts/panel.lua,Scripts/store.lua,Scripts/updater.lua
+version=1.4.0
+url=https://github.com/lorddisciple/PBZ-NM/releases/download/Inkbind-v1.4.0/Inkbind-1.4.0.zip
+sha256=886f56d965254cdf5524b67d8d037f09bae3951263023977f47386f1cf606a23
+files=assets/controller.png,README.txt,Scripts/bindings.lua,Scripts/i18n.lua,Scripts/keynames.lua,Scripts/layouts.lua,Scripts/main.lua,Scripts/panel.lua,Scripts/store.lua,Scripts/updater.lua
